@@ -12,9 +12,9 @@ the core logic is built from **data structures and algorithms taught in the cour
 Read `PLAN.md` for specs and `TODO.md` for the task list before starting any work.
 
 ## Stack
-- Java 17, Maven (use the wrapper `./mvnw`), Spring Boot 3.x (Spring Web, Thymeleaf)
+- Java 17, Maven (use the wrapper `./mvnw`), Spring Boot 4.1 (Spring Web MVC, Thymeleaf)
 - `jsoup` (HTTP fetching + HTML parsing, charset detection incl. Big5/GBK)
-- `opencc4j` (Simplified ↔ Traditional Chinese), `jieba-analysis` (Chinese word segmentation, Stage 4 only)
+- `opencc4j` (Simplified → Traditional Chinese with Taiwan phrases: `ZhTwConverterUtil`), `jieba-analysis` (Chinese word segmentation, Stage 4 only)
 - Jackson (JSON, comes with Spring Boot)
 - JUnit 5 + AssertJ + Spring `MockMvc` (all in `spring-boot-starter-test`)
 - No database: caches are plain files under `cache/` (gitignored)

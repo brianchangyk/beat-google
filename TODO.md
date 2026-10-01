@@ -10,12 +10,12 @@ Legend: **[T]** test first, **[M]** manual check, **[D]** decision to record in 
 ---
 
 ## Phase 0 — Setup
-- [ ] Spring Boot project (Maven wrapper, Java 17, Spring Web, Thymeleaf, test starter), package `tw.edu.nccu.beatgoogle`
-- [ ] Add `jsoup`, `opencc4j` (check Simplified → Traditional and Taiwan phrases), `.gitignore` (`cache/`, `.env`, `target/`)
-- [ ] `.env.example` with `SERPAPI_API_KEY`; `application.properties` (title bonus, depth/page limits, delay, budget)
-- [ ] Models in `model/` (PLAN §2.1)
-- [ ] `eval/NOTES.md`, README skeleton
-- [ ] `./mvnw test` passes with a context-loads test
+- [x] Spring Boot project (Maven wrapper, Java 17, Spring Web, Thymeleaf, test starter), package `tw.edu.nccu.beatgoogle`
+- [x] Add `jsoup`, `opencc4j` (check Simplified → Traditional and Taiwan phrases), `.gitignore` (`cache/`, `.env`, `target/`)
+- [x] `.env.example` with `SERPAPI_API_KEY`; `application.properties` (title bonus, depth/page limits, delay, budget)
+- [x] Models in `model/` (PLAN §2.1)
+- [x] `eval/NOTES.md`, README skeleton
+- [x] `./mvnw test` passes with a context-loads test
 - [ ] **[M]** User: sign up at serpapi.com (free plan) — needed from Stage 3
 
 ### 🛑 Gate 0 — Setup

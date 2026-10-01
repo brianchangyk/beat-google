@@ -69,8 +69,8 @@ Traditional Chinese, Simplified Chinese, English and mixed text all work.
    Java's `Big5`/`MS950` charsets. A fixture test covers Big5.
 2. **`TextNormalizer.normalize(text)`**, applied to page text **and** keywords the same way:
    Unicode NFKC (full-width → half-width), lowercase, Simplified → Traditional with
-   `opencc4j` (Taiwan phrases if the library supports it; checked in Phase 0), collapse
-   whitespace. After this, `机器学习` matches `機器學習`.
+   `opencc4j`'s `ZhTwConverterUtil` (also maps mainland terms to Taiwan terms:
+   人工智能 → 人工智慧, 软件 → 軟體), collapse whitespace. After this, `机器学习` matches `機器學習`.
 3. **`QueryParser.parse(query)`**: split on spaces (including the full-width space) and
    on `,` `，` `、`; text in `"..."` or `「...」` stays one phrase; duplicates removed.
    `AI 代理` → `ai`, `代理`.

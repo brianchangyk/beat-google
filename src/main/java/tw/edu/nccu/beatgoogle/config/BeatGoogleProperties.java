@@ -1,0 +1,41 @@
+package tw.edu.nccu.beatgoogle.config;
+
+import org.springframework.boot.context.properties.ConfigurationProperties;
+
+/**
+ * Settings from {@code application.properties} (prefix {@code beatgoogle}).
+ *
+ * @param cacheDir folder for cached pages, search results and the search budget
+ * @param score    scoring settings
+ * @param crawl    fetching and crawling settings
+ * @param search   search engine settings
+ */
+@ConfigurationProperties("beatgoogle")
+public record BeatGoogleProperties(String cacheDir, Score score, Crawl crawl, Search search) {
+
+    /** @param titleBonus how much more a title appearance counts than a body appearance */
+    public record Score(double titleBonus) {
+    }
+
+    /**
+     * @param userAgent     User-Agent header sent with every request
+     * @param timeoutMillis connect + read timeout
+     * @param maxBytes      largest page body that is read
+     * @param delayMillis   pause between two requests to the same host
+     * @param respectRobots whether robots.txt is obeyed
+     * @param maxDepth      deepest level crawled below a site's start page
+     * @param maxPages      most pages crawled per site
+     */
+    public record Crawl(String userAgent, int timeoutMillis, int maxBytes, long delayMillis,
+            boolean respectRobots, int maxDepth, int maxPages) {
+    }
+
+    /**
+     * @param apiKey       SerpApi key (from the {@code SERPAPI_API_KEY} environment variable)
+     * @param results      results per search (10 = one API call)
+     * @param monthlyLimit most paid searches per month
+     * @param demoReserve  searches kept for the live demo (only the web page may use them)
+     */
+    public record Search(String apiKey, int results, int monthlyLimit, int demoReserve) {
+    }
+}
