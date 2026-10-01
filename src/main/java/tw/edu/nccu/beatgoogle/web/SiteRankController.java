@@ -65,16 +65,10 @@ public class SiteRankController {
             @RequestParam(defaultValue = "false") boolean refresh) {
         List<Keyword> parsed = RequestInputs.keywords(parser, keywords);
         List<String> sites = RequestInputs.urls(urls, MAX_SITES, "sites");
-        SiteScoreMode mode = siteScore == null ? ranker.defaultMode() : parseMode(siteScore);
+        SiteScoreMode given = RequestInputs.siteScoreMode(siteScore);
+        SiteScoreMode mode = given == null ? ranker.defaultMode() : given;
         List<SiteView> results = ranker.rank(parsed, sites, refresh, mode).stream().map(SiteView::of).toList();
         return new SiteRankResponse(parsed, mode.name().toLowerCase(Locale.ROOT), results);
     }
 
-    private static SiteScoreMode parseMode(String value) {
-        try {
-            return SiteScoreMode.valueOf(value.strip().toUpperCase(Locale.ROOT));
-        } catch (IllegalArgumentException e) {
-            throw new IllegalArgumentException("siteScore must be 'best' or 'sum'");
-        }
-    }
 }

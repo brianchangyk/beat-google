@@ -55,13 +55,19 @@ Legend: **[T]** test first, **[M]** manual check, **[D]** decision to record in 
 ### 🛑 Gate 2 — Site Ranking
 
 ## Phase 3 — Stage 3: Refine Google
-- [ ] **[D]** First: write `eval/queries.json` (~20 queries, zh/en/mixed); frozen from now on
-- [ ] `search.SearchProvider`, `FileSearchProvider` **[T]**
-- [ ] `search.SerpApiProvider` **[T]** (saved JSON responses, error response, missing key, Chinese locale params)
-- [ ] `search.QueryBudget` + search cache **[T]** (cache hits free, monthly limit, demo reserve)
-- [ ] Re-ranking pipeline: hits → small trees → merge sort → original vs new rank **[T]**
-- [ ] `GET /api/search?q=...` **[T]**
-- [ ] **[M]** Fetch and save Google results for the ~20 eval queries; try 5 more (≥ 2 Chinese)
+- [x] **[D]** First: write `eval/queries.json` (~20 queries, zh/en/mixed); frozen from now on
+- [x] `search.SearchProvider`, `FileSearchProvider` **[T]**
+- [x] `search.SerpApiProvider` **[T]** (saved JSON responses, error response, missing key, Chinese locale params)
+- [x] `search.QueryBudget` + search cache **[T]** (cache hits free, monthly limit, demo reserve)
+- [x] Re-ranking pipeline: hits → small trees → merge sort → original vs new rank **[T]**
+- [x] `GET /api/search?q=...` **[T]**
+- [x] Blocked or empty result pages are scored from Google's title + snippet **[T]**
+- [x] Replay mode `beatgoogle.search.provider=file` (saved results, no quota) **[T]**
+- [x] Eval collector (`--collect-eval`): resumable, one failed query doesn't stop the run **[T]**
+- [x] Google gets the query exactly as typed; results show the keywords as typed (`Keyword.display`) **[T]**
+- [x] One flat list of pages (Google's results + pages found through them, each once), score = own score × keyword coverage **[T]**
+- [x] At most 2 pages per site before other sites' pages (`beatgoogle.search.max-per-site`) **[T]**
+- [x] **[M]** Fetch and save Google results for the ~20 eval queries; try 5 more (≥ 2 Chinese)
 
 ### 🛑 Gate 3 — Refine Google
 

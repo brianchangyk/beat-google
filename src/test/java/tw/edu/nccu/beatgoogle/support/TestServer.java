@@ -24,6 +24,7 @@ public final class TestServer implements AutoCloseable {
     private boolean closed;
     private final Map<String, Route> routes = new ConcurrentHashMap<>();
     private final List<String> requestedPaths = new CopyOnWriteArrayList<>();
+    private final List<String> requestedQueries = new CopyOnWriteArrayList<>();
     private final List<Map<String, List<String>>> requestHeaders = new CopyOnWriteArrayList<>();
 
     public TestServer() throws IOException {
@@ -56,6 +57,11 @@ public final class TestServer implements AutoCloseable {
         return requestedPaths.stream().filter(rawPath::equals).count();
     }
 
+    /** The raw (percent-encoded) query strings of all requests, in order. */
+    public List<String> requestedQueries() {
+        return requestedQueries;
+    }
+
     public List<Map<String, List<String>>> requestHeaders() {
         return requestHeaders;
     }
@@ -63,6 +69,8 @@ public final class TestServer implements AutoCloseable {
     private void handle(HttpExchange exchange) throws IOException {
         String path = exchange.getRequestURI().getRawPath();
         requestedPaths.add(path);
+        String query = exchange.getRequestURI().getRawQuery();
+        requestedQueries.add(query == null ? "" : query);
         requestHeaders.add(Map.copyOf(exchange.getRequestHeaders()));
         Route route = routes.getOrDefault(path,
                 new Route(404, "text/html", "not found".getBytes(StandardCharsets.UTF_8), Map.of(), 0));

@@ -1,0 +1,52 @@
+{
+  "query" : "颱風 停班停課",
+  "provider" : "serpapi",
+  "locale" : "ZH_TW",
+  "collectedAt" : "2026-10-01T06:12:24.284665Z",
+  "hits" : [ {
+    "rank" : 1,
+    "url" : "https://dict.revised.moe.edu.tw/dictView.jsp?ID=239&la=0&powerMode=0",
+    "title" : "< 班: ㄅㄢ>辭典檢視- 教育部《重編國語辭典修訂本》2021",
+    "snippet" : "班: ㄅㄢ · 古代將玉質的信物中分為二，雙方各執其一以為信。《說文解字．玨部》：「 班 ，分端玉。」 · 分開、分別。參見「 班 馬」條。 · 分予、贈給。《後漢書．卷二四．"
+  }, {
+    "rank" : 2,
+    "url" : "https://www.dgpa.gov.tw/information?uid=391&pid=12834",
+    "title" : "檢送115年度專員級人事人員進階職能培育專班實施計畫1份",
+    "snippet" : "檢送115年度專員級人事人員進階職能培育專班實施計畫1份，請查照並依說明事項推薦符合資格人員參加。 觀看數：816 | 維護單位： 綜合規劃處第四科 | 公告時間：114.12."
+  }, {
+    "rank" : 3,
+    "url" : "https://ezworktaiwan.wda.gov.tw/News_Content.aspx?n=C2D71E282D50644B&sms=9CB1BB388B89EC79&s=61AE21C92DC75A5B",
+    "title" : "D00.補習班之專任外國語文教師 - 外國人在臺工作服務網",
+    "snippet" : "請備妥補習班組織憑證及自然人憑證於「外國專業人員工作許可申辦網」(https://ezwp.wda.gov.tw/)線上辦理。 相關檔案. 為提供 ..."
+  }, {
+    "rank" : 4,
+    "url" : "https://edu.law.moe.gov.tw/LawContent.aspx?id=FL032814",
+    "title" : "法規內容-大學辦理產業碩士專班計畫審核要點",
+    "snippet" : "法規內容 · 一、 目的：教育部（以下簡稱本部）為促進學用合一，有效支援國內產業 · 二、 辦理領域：配合國家政策發展及產業需求，辦理領域由本部公告之。 · 三、 申請資格："
+  }, {
+    "rank" : 5,
+    "url" : "https://pedia.cloud.edu.tw/Entry/Detail?title=%E7%8F%AD",
+    "title" : "班的意思、注音與解釋",
+    "snippet" : "行 ㄏㄤˊ 列 ㄌㄧㄝˋ 、 位 ㄨㄟˋ 次 ㄘˋ 。 如 ㄖㄨˊ ：「 排 ㄆㄞˊ 班 ㄅㄢ 」、「 班 ㄅㄢ 次 ㄘˋ 」。 行 ㄏㄤˊ 列 ㄌㄧㄝˋ 、 位 ㄨㄟˋ 次 ㄘˋ 。"
+  }, {
+    "rank" : 6,
+    "url" : "https://law.moa.gov.tw/LawContent.aspx?id=FL032058",
+    "title" : "法規內容-農業產銷班設立及輔導辦法",
+    "snippet" : "第1 條本辦法依農業發展條例第二十六條第二項規定訂定之。 第2 條本辦法所稱輔導單位，指農業產銷班所在地之農會、漁會、農業合作社（ 場）、農業產業團體、公所，或 ..."
+  }, {
+    "rank" : 7,
+    "url" : "https://dep.mohw.gov.tw/DONAHC/cp-1022-38890-104.html",
+    "title" : "公告修正「勞動基準法下護理排班問答暨合理 ...",
+    "snippet" : "公告修正「勞動基準法下護理排班問答暨合理護理排班指引與範例」手冊. 資料來源：護理及健康照護司; 建檔日期：106-12-15; 更新時間：107-09-26 ..."
+  }, {
+    "rank" : 8,
+    "url" : "https://zh.wikipedia.org/zh-tw/%E7%8F%AD",
+    "title" : "班- 維基百科，自由的百科全書",
+    "snippet" : "班可以指：. 班級，學校教育的編制單位; 班姓，一個姓氏; 班次，大眾運輸工具的服務頻率; 班(軍事)，軍事編制單位; 上班，受僱人員出勤從事工作."
+  }, {
+    "rank" : 9,
+    "url" : "https://www.youtube.com/watch?v=slQWn-25xqo",
+    "title" : "TANK [終極一班KO ONE] Official Music Video (偶像劇 ...",
+    "snippet" : "終極一班幹嘛低頭祈禱? 我心情又沒不好不要見我就跑這樣很沒禮貌一踏進這地方要清楚誰是老大罩子最好放亮高校界聞風喪膽沒有趴數等級不要輕易的靠近 ..."
+  } ]
+}

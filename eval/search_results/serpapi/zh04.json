@@ -1,0 +1,52 @@
+{
+  "query" : "台北 美食 推薦",
+  "provider" : "serpapi",
+  "locale" : "ZH_TW",
+  "collectedAt" : "2026-10-01T06:49:40.038807Z",
+  "hits" : [ {
+    "rank" : 1,
+    "url" : "https://playing.ltn.com.tw/article/29608",
+    "title" : "AI教父黃仁勳6大台北美食圖鑑！夜市小吃超接地氣 - 玩咖Playing",
+    "snippet" : "犁園湯包館 台北市/松山區 · 老撈麻辣火鍋鴛鴦火鍋 台北市/松山區 · 鄒記食舖 台北市/松山區 · 圓環邊蚵仔煎 台北市/大同區 · 五燈獎豬腳魯肉飯 新北市/三重區."
+  }, {
+    "rank" : 2,
+    "url" : "https://www.bigfang.tw/tags/%E5%8F%B0%E5%8C%97%E6%9D%B1%E5%8D%80%E7%BE%8E%E9%A3%9F",
+    "title" : "台北東區美食– tag",
+    "snippet" : "[台北米其林美食] 驥園川菜餐廳@ 台北No.1最好喝的砂鍋雞湯+好吃川菜,米其林推薦多年,菜單MENU,平日個人套餐 · [台北仁愛圓環] 上林鐵板燒@ 連3年米其林餐盤推薦,40年老店 ..."
+  }, {
+    "rank" : 3,
+    "url" : "https://tw.eztable.com/channel/2691",
+    "title" : "台北捷運沿線美食",
+    "snippet" : "頁小館位於寧靜的大直住宅巷弄間，以台菜西作之姿入選米其林指南餐盤推薦，用創意烹飪出趣味無窮的細膩餐點，如桶仔雞蕈菇燉飯、海鮮螺肉蒜義式細扁麵等乍看無疑是義式 ..."
+  }, {
+    "rank" : 4,
+    "url" : "https://www.threads.com/@_eat88_/post/DIitbJayfIf/%E8%B7%AA%E6%B1%82-%E5%8F%B0%E5%8C%97%E7%BE%8E%E9%A3%9F%E6%8E%A8%E8%96%A6-%E5%A6%82%E6%9E%9C%E5%8E%BB%E5%8F%B0%E5%8C%97%E5%8F%AA%E8%83%BD%E9%81%B8%E4%B8%80%E5%AE%B6%E5%BA%97%E4%BD%A0%E5%80%91%E6%9C%83%E6%8E%A8%E8%96%A6%E5%93%AA%E4%B8%80%E5%AE%B6%E5%91%A2%E6%AD%A3%E9%A4%90%E5%92%96%E5%95%A1%E5%BB%B3%E9%BB%9E%E5%BF%83%E5%85%A8%E9%83%A8%E9%83%BD%E5%8F%AF%E4%BB%A5%E6%84%9F%E8%AC%9D%E9%A1%98%E6%84%8F%E6%94%AF%E6%8F%B4%E5%8F%A3%E8%A2%8B%E5%90%8D%E5%96%AE%E7%9A%84%E5%90%84%E4%BD%8D",
+    "title" : "咖啡廳、點心⋯全部都可以！ 感謝願意支援口袋名單的各位",
+    "snippet" : "推可以俯瞰台北的咖啡廳1. Simple Kaffa Sola 天空興波2. kafeD 台北101店instagram.com/reel…"
+  }, {
+    "rank" : 5,
+    "url" : "https://maiimage.com/taishou-machi/",
+    "title" : "【台北美食】2025大正日和～大人味微醺派對！大正町條通 ...",
+    "snippet" : "在台北的林森條通商圈裡，隱藏著一間相當有特色的火鍋店《鴻廷肥龍老火鍋》，專賣正宗四川重慶麻辣老火鍋，主打重慶道地的麻辣湯底，麻、辣、香一次到位， ..."
+  }, {
+    "rank" : 6,
+    "url" : "https://littlepu.tw/%E3%80%90%E5%A4%A7%E5%8F%B0%E5%8C%97%E7%BE%8E%E9%A3%9F%E3%80%91%E3%80%8E%E6%97%A9%E5%8D%88%E9%A4%90%E6%87%B6%E4%BA%BA%E5%8C%85%E3%80%8F%E7%B2%BE%E9%81%B8%E5%85%AD%E5%8D%81%E5%85%AB%E5%AE%B6%E5%8D%B0/",
+    "title" : "【大台北美食】『早午餐懶人包』精選六十八家印象 ... - 小噗扒飯",
+    "snippet" : "店家推出深具異國風情又大份量的”早午餐”(共15種選擇),通通只要290+10%大洋,大份量的精緻餐點,讓大家早午餐可以吃飽飽!!!"
+  }, {
+    "rank" : 7,
+    "url" : "https://dailyview.tw/daily/1553",
+    "title" : "米其林必比豋推36家台北美食吃貨網友精選Top 10！",
+    "snippet" : "米其林都說讚，還不快尬廣跟上！ · NO.10 麵食／廖家牛肉麵 · NO.9 小吃／豬肝榮仔 · NO.8 台菜／我家小廚房 · NO.7 小吃／福州世祖胡椒餅 · NO.6 麵食／老山東 ..."
+  }, {
+    "rank" : 8,
+    "url" : "https://www.kkday.com/zh-tw/blog/182548/asia-taiwan-taipei-recommend-brunch?srsltid=AU7gw4VYsUb2USZqKk0gUc0NynoH-GRD6zP9S3XPitOasCTfYyozXbCV",
+    "title" : "台北精選早午餐推薦！讓你忍不住一再回味的大同、中山區 ...",
+    "snippet" : "1 廟口美食推薦：大稻埕慈聖宮 · 2 在地古早美食推薦：永樂市場 · 3 異國風味美食推薦：雙連市場 · 4 誠品生活南西美食推薦 ..."
+  }, {
+    "rank" : 9,
+    "url" : "https://www.setn.com/news/374197",
+    "title" : "在地美食盤點不藏私！職人食代帶你吃盡台北經典美味",
+    "snippet" : "《台北‧職人食代》從在地人的美食觀點出發，並以不同世代的聲音，介紹台菜、江浙菜、粵菜等各式美味，以文字傳達美食職人的精神，期待讓讀者看見職人對台北美食風味的忠實 ..."
+  } ]
+}

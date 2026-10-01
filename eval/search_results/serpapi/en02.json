@@ -1,0 +1,42 @@
+{
+  "query" : "binary search tree",
+  "provider" : "serpapi",
+  "locale" : "EN",
+  "collectedAt" : "2026-10-01T06:12:29.563719Z",
+  "hits" : [ {
+    "rank" : 1,
+    "url" : "https://www.reddit.com/r/learnprogramming/comments/quafgk/data_structures_can_i_implement_a_binary_search/",
+    "title" : "[Data Structures] Can I implement a binary search tree into ...",
+    "snippet" : "I am making a program that will decide what I will make to eat based on a set of questions. I want to use a data structure like a BST to search ..."
+  }, {
+    "rank" : 2,
+    "url" : "https://stackoverflow.com/questions/66666369/creating-a-binary-search-tree-struct-and-initializing-it-properly-in-c",
+    "title" : "creating a binary search tree struct and initializing it ...",
+    "snippet" : "So i'm trying to create a binary search tree in C but im a little bit confused and am running into issues. This is what my structures look like: Copytypedef ..."
+  }, {
+    "rank" : 3,
+    "url" : "https://cstheory.stackexchange.com/questions/1622/unique-shapes-of-binary-search-trees",
+    "title" : "Unique Shapes of Binary Search Trees",
+    "snippet" : "Say you have a set of numbers {1,2,3,4,5,6,7,8,9,10} of which you have all different permutations. You place each permutation into a BST and then compare ..."
+  }, {
+    "rank" : 4,
+    "url" : "https://master.dev/courses/computer-science-v2/binary-search-tree/",
+    "title" : "Binary Search Tree - Complete Intro to Computer Science",
+    "snippet" : "Brian disscusses binary search trees as a way to structure data, how to do a look up, add, delete, and the worst case for a binary search ..."
+  }, {
+    "rank" : 5,
+    "url" : "https://www.ime.usp.br/~pf/algorithms/chapters/binary-search-trees.html",
+    "title" : "How to delete and insert a node in a binary search tree?",
+    "snippet" : "Definition. Consider a binary tree whose nodes have a key field of a type (such as int , char , string, etc.) that allows comparisons."
+  }, {
+    "rank" : 6,
+    "url" : "https://www.reddit.com/r/learnpython/comments/ezf478/binary_search_trees_nodes/",
+    "title" : "Binary search trees??? Nodes???? !! : r/learnpython",
+    "snippet" : "binary search trees are binary trees where each value in the left subtree is less than or equal to the value in the root, every value in the ..."
+  }, {
+    "rank" : 7,
+    "url" : "https://stackoverflow.com/questions/74003404/binary-search-tree-traversal-in-c",
+    "title" : "Binary search tree traversal in C",
+    "snippet" : "I have this function that traverses a binary search tree and appends nodes to a list if they are between a given lower and upper bound. Copy// n - the ..."
+  } ]
+}

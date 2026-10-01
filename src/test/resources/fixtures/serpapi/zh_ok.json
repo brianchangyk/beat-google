@@ -1,0 +1,7 @@
+{
+  "search_metadata": {"id": "test-zh", "status": "Success"},
+  "organic_results": [
+    {"position": 1, "title": "什麼是 AI 代理程式？", "link": "https://aws.amazon.com/tw/what-is/ai-agents/", "snippet": "AI 代理程式是一種軟體程式"},
+    {"position": 2, "title": "AI 代理 - iThome", "link": "https://www.ithome.com.tw/tags/ai代理", "snippet": "iThome 的 AI 代理新聞"}
+  ]
+}

@@ -71,6 +71,57 @@ Feeds the final report. One line per design decision; one verification report pe
   `utm_*`, `fbclid`, `gclid`.
 - **Sites are crawled in parallel (5 threads); pages of one site one by one** (Stage 2): the
   per-host delay makes same-site requests sequential anyway.
+- **Evaluation queries frozen before tuning** (Stage 3, 2026-10-01): 20 queries in
+  `eval/queries.json` (8 Traditional Chinese, 8 English, 3 mixed, 1 Simplified); Google's
+  results saved in `eval/search_results/serpapi/` (committed) so Stage 6 can replay them.
+- **Google gets the query exactly as typed; results show the keywords as typed** (Stage 3,
+  user decision after the `郁方 政大` check). Before, the normalized keywords were sent, and
+  the converter turned the surname 郁 into 鬱 (郁 is also the Simplified form of 鬱; the
+  Simplified → Traditional direction has to guess), so Google got `鬱方 政大` and results
+  showed `鬱方`. Other surnames have the same problem (余→餘, 范→範, 叶→葉, 杰→傑).
+  `Keyword` now has `display` (as typed, model change approved); counts are keyed by it.
+  Internal matching is unchanged (user decision): pages and keywords still go through the
+  same conversion, so 郁方 on a page matches the keyword 郁方. Equivalent queries still
+  share one cached search (the first wording is the one sent). Evaluation queries zh04
+  (台北) and mx04 (Simplified) were re-collected as typed; the other 18 had only been
+  lowercased, which Google ignores.
+- **Search locale from the keywords** (Stage 3): any Chinese keyword → google.com.tw
+  (`gl=tw`, `hl=zh-tw`); all-English → google.com (`gl=us`, `hl=en`).
+- **Small tree per Google result: result page + 5 best same-site links, depth 1** (Stage 3):
+  enough context to judge the result's site, while a new search stays around 10–30 s.
+- **Blocked or empty result pages are scored from Google's title + snippet** (Stage 3): many
+  top results block crawlers (LinkedIn via robots.txt; Reddit, Dribbble, TechOrange,
+  Microsoft Learn with HTTP 403) or are JavaScript-only (creatio.com answered 200 with no
+  text). Scoring them 0 would push Google's #1 to the bottom only because we could not read
+  it. Snippet scores are small, though (see limitations).
+- **One flat list of pages instead of one score per Google result** (Stage 3, user decision
+  after the `郁方 政大` check). With a combined score per result (`best` mode), the four
+  mis2.nccu.edu.tw results were all lifted by the same department homepage (13 points) and
+  tied, and the best page found, 郁方's faculty profile (49), was hidden inside Google's #3,
+  whose own page scored 3. Now every page we fetched is ranked on its own, each page once
+  (shared homepage listed once, with all the results it was found through). The profile
+  page ranks #1; Google's #1 (a syllabus) #2. Stage 2's `/api/sites` keeps `best`/`sum`.
+- **Page score × keyword coverage** (Stage 3): coverage = share of the keywords (by weight)
+  on the page. Without it the department homepage (政大 ×13, 郁方 ×0) ranked 2nd for
+  `郁方 政大`; now it scores 13 × ½ = 6.5. Applies only to the Stage 3 list.
+- **Google's results are always listed; found pages only if they score above 0** (Stage 3):
+  every Google result stays visible for the comparison with Google; broken, empty or
+  off-topic sub-pages are not shown as results.
+- **Ties: Google's results first, in Google's order** (Stage 3).
+- **At most 2 pages per site before other sites' pages** (Stage 3, user decision). For
+  `ai agent`, 6 of the top 10 pages were from solulab.com (a company selling AI-agent
+  development, whose every page repeats the keywords; Google listed only one of them). Now a
+  site's 3rd and later pages move below all other sites' pages (not removed): the top 10
+  shows 6 different sites instead of 3, including Google's #1, #2 and #4. Trade-off: the list
+  is no longer purely by score (a 3rd page of a busy site can sit below a lower-scoring page
+  of another site). Setting `beatgoogle.search.max-per-site` (0 = off).
+- **Budget counts a search before sending it** (Stage 3): a SerpApi timeout still counts,
+  because SerpApi may have billed it. Real check: our counter 26, SerpApi's 23 (we also count
+  searches SerpApi served free from its 1-hour cache). Over-counting is the safe direction.
+- **Eval collector skips failed queries and retries them next run** (Stage 3 real check): one
+  SerpApi timeout had stopped the whole run; a missing key or empty budget still stops it.
+- **Replay mode** (`beatgoogle.search.provider=file`, Stage 3): runs searches from the saved
+  files, without a key or quota (useful for the report and if the quota runs out).
 - **`.env` support** (Phase 0): `spring.config.import=optional:file:.env[.properties]`, so a
   local `.env` with `SERPAPI_API_KEY=...` works without exporting environment variables.
 
@@ -280,3 +331,130 @@ https://www.ithome.com.tw/  ai:47 代理:11  (own 58.0, total 1016.0)
 - Pages that differ only slightly (e.g. a changing timestamp) are not detected as duplicates.
 - Twice today all requests briefly failed with connection timeouts (network trouble, not
   reproducible). Timeouts are not cached, so the next request recovered by itself.
+
+---
+
+## Stage 3 verification report
+
+**What was built** (`src/main/java/tw/edu/nccu/beatgoogle/search/` unless noted)
+- `SearchProvider` with `SerpApiProvider` (real Google via SerpApi; Taiwan or English
+  locale; clear errors; the query is sent exactly as typed) and `FileSearchProvider` (saved
+  results; replay mode).
+- `SearchService`: cache in `cache/search/` keyed by the sorted, normalized keywords;
+  `QueryBudget`: monthly counter in `cache/budget.json` (240; development stops at 180, the
+  last 60 are for the Stage 5 demo page).
+- `GoogleReranker`: Google's results → small tree per result (result page + 5 best same-site
+  links, best-first with the heap) → **one flat list** of all pages (each once, hash map by
+  URL) → score = own score × keyword coverage (`PageScorer.coverage`) → merge sort. Blocked or
+  empty Google results are scored from Google's title + snippet.
+- `web/SearchController`: `GET /api/search`; search errors → 503 / 429 / 502 with a message.
+- `EvalCollector` (+ `--collect-eval`): Google's results for the 20 frozen evaluation queries,
+  saved in `eval/search_results/serpapi/`.
+- `Keyword.display`: keywords and counts are shown as typed (郁方 stays 郁方).
+
+**Commands to run** (restart the app first so the new code loads)
+```bash
+./mvnw test
+./mvnw spring-boot:run
+
+for q in "郁方 政大" "ai agent"; do
+curl -s -G http://localhost:8080/api/search --data-urlencode "q=$q" | python3 -c "
+import json,sys; d=json.load(sys.stdin); print(d['query'], d['locale'], '| from cache:', d['fromCache'], '| searches left:', d['searchesLeft'])
+for r in d['results'][:10]: print(r['rank'], round(r['score'],1), '=', r['ownScore'], 'x', r['coverage'], ('Google #%d (%+d)' % (r['googleRank'], r['rankChange'])) if r['googleRank'] else 'found via #' + str(r['foundVia']), r['title'][:36], '(snippet)' if r['usedSnippet'] else '')"
+done
+
+# same keywords, other order, full-width comma -> fromCache: True
+curl -s -G http://localhost:8080/api/search --data-urlencode "q=政大，郁方" | python3 -c "import json,sys; print(json.load(sys.stdin)['fromCache'])"
+
+# offline replay of a saved evaluation query (no key, no quota)
+./mvnw spring-boot:run -Dspring-boot.run.arguments="--server.port=8081 --beatgoogle.search.provider=file"
+curl -s -G http://localhost:8081/api/search --data-urlencode "q=jaguar"
+```
+Both queries are already cached on this machine (no quota). A new query costs 1 search and
+takes about 10–30 s; a cached one about a second.
+
+**Expected output** (2026-10-01; Google's results and the pages change over time)
+
+`郁方 政大` (ZH_TW; 8 Google results, 15 pages listed):
+| rank | score | = own × coverage | source | page |
+|---|---|---|---|---|
+| 1 | 49.0 | 49 × 1 | found via Google #3 | 郁方 \| 資管系 (faculty profile; Google did not list it) |
+| 2 | 10.0 | 10 × 1 | Google #1 (−1) | 政大教學大綱 (郁方 ×7) |
+| 3 | 8.0 | 8 × 1 | Google #7 (+4) | 政大資管科技組面試分享 |
+| 4 | 7.0 | 7 × 1 | found via Google #8 | 郁方 2020 paper page |
+| 5 | 6.5 | 13 × ½ | found via Google #3, #8 | 資管系首頁 (政大 only) |
+| 6 | 5.0 | 5 × 1 | Google #4 (−2) | 政大機構典藏 (snippet) |
+
+(with the per-site rule, mis2.nccu.edu.tw's 3rd page, the homepage at 6.5, moves to 8th,
+below other sites' pages)
+
+`ai agent` (EN; 8 Google results, 28 pages listed; at most 2 pages per site first):
+| rank | score | site | source |
+|---|---|---|---|
+| 1 | 318.0 | solulab.com | found via Google #8 |
+| 2 | 183.0 | solulab.com | found via Google #8 |
+| 3 | 102.0 | impactive-ai.com | found via Google #7 |
+| 4 | 97.0 | impactive-ai.com | Google #7 (+3) |
+| 5 | 78.0 | artificialintelligence-news.com | Google #5 (0) |
+| 6 | 58.0 | artificialintelligence-news.com | found via Google #5 |
+| 7 | 45.0 | airia.com | Google #4 (−3) |
+| 8 | 32.0 | airia.com | found via Google #4 |
+| 9 | 9.0 | linkedin.com | Google #1 (−8, snippet: robots.txt) |
+| 10 | 7.0 | reddit.com | Google #2 (−8, snippet: HTTP 403) |
+Without the rule, 6 of these 10 were solulab.com pages.
+
+**Checked by hand / against SerpApi**
+- Scores in the `郁方 政大` table: e.g. the homepage 政大 ×13 (title 0, body 13) → own 13,
+  1 of 2 keywords → 6.5; the profile title 郁方 ×1 (3) + body 郁方 ×43, 政大 ×3 → 49.
+- Re-runs and `政大，郁方` came from the cache (`fromCache: true`), budget unchanged.
+- SerpApi's account page: 23 searches used when our counter said 26 (we count on the safe side).
+- `Boyer-Moore 演算法`: Google (google.com.tw) returned dictionary and law pages about 法;
+  SerpApi confirms it received the query unchanged. Our scores gave every result 0, which
+  correctly shows Google's results were off-topic (a good example for the Stage 6 report).
+- Replay mode answered `jaguar` from `eval/search_results/serpapi/en08.json`; an unsaved
+  query gives `no saved results for ...`.
+
+**Test results:** 248 passed, 0 failed (`./mvnw test`, offline; SerpApi tests use saved JSON
+responses on a local test server).
+
+| Test class | Tests | Covers |
+|---|---|---|
+| SerpApiProviderTest | 9 | parsing, English and Taiwan parameters, no results, missing key (no request sent), invalid key, out of searches, server error, unreachable |
+| QueryBudgetTest | 5 | development stops at the demo reserve, demo uses all, kept across restarts, new month, damaged file |
+| SearchServiceTest | 7 | cache hit is free, equivalent queries share one entry, survives restart, locale, query sent exactly as typed (incl. 郁方), budget exhausted → no call, saved file replayable |
+| FileSearchProviderTest | 3 | equivalent query matches, unknown query error |
+| GoogleRerankerTest | 14 | at most 2 pages per site (incl. `www.`, 0 = off); one flat list (hand-computed scores; a found page beats Google's results), Google rank and change, score × coverage, ≤ 5 sub-pages, duplicates listed once, shared page with both sources, Google result that is also a sub-page, blocked and empty pages → snippet, broken/zero sub-pages left out, cache, no hits |
+| PageScorerTest | +2 | coverage (all / half / none, weighted keywords) |
+| EvalCollectorTest | 3 | one file per query, skip existing, failed query retried next run, missing key stops |
+| SearchControllerTest | 2 | Chinese query JSON (scores, coverage, Google ranks, found via, cache), missing key → 503, bad input → 400 |
+| Earlier stages | 203 | SiteRanker uses the shared TreeScorer; keywords shown as typed (郁方) |
+
+**Search quota used while building Stage 3:** 30 by our count: 20 evaluation queries,
+2 re-collected as typed, 1 timed-out attempt, 7 test queries (SerpApi counted 23 of the
+first 26).
+
+**`郁方 政大` after the fix** (sent to Google as typed, shown as typed):
+| rank | Google | change | score | result |
+|---|---|---|---|---|
+| 1 | #3 | +2 | 51.2 | 學術成果 – 政大資管系 (own 3; a sub-page scores higher, see open decision) |
+| 2 | #8 | +6 | 14.7 | 研討會論文 – 政大 |
+| 3 | #1 | −2 | 10.0 | 政大教學大綱 (郁方 ×7) |
+| 4 | #7 | +3 | 8.0 | 政大資管面試分享 |
+| 5 | #4 | −1 | 5.0 | 政大機構典藏 (snippet: TLS error on an IP-address URL) |
+| … | | | | |
+
+**Known limitations**
+- Snippet-scored results get small scores (title + one or two lines), so pages that block us
+  usually end up below pages we could read, even when they are relevant (LinkedIn, Google's
+  #1 for `ai agent`, ends low). Open decision below.
+- Language versions of one page (`/zh_tw/`, `/zh_cn/`, `/en/`) are different URLs and can
+  each be listed.
+- Our score rewards pages that repeat the keywords; long listing pages (tag pages, news
+  indexes) can beat a focused article.
+- A new search takes 10–30 s (slow or timing-out sites); cached searches are instant.
+- Google returns 6–9 regular results per search on the first page (not always 10).
+- The budget counts by calendar month; SerpApi's free plan renews per account month.
+
+**Open decisions for you**
+- Snippet-scored results (pages that block crawlers) get small scores, so they end up low
+  even when relevant. I'd keep it and measure in Stage 6.

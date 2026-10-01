@@ -40,7 +40,13 @@ public record BeatGoogleProperties(String cacheDir, Score score, Crawl crawl, Se
      * @param results      results per search (10 = one API call)
      * @param monthlyLimit most paid searches per month
      * @param demoReserve  searches kept for the live demo (only the web page may use them)
+     * @param provider     {@code serpapi} (real Google) or {@code file} (replay saved results)
+     * @param serpapiUrl   SerpApi endpoint
+     * @param savedDir     folder of saved results (evaluation queries; the {@code file} provider)
+     * @param subPages     same-site pages added below each Google result when re-ranking
+     * @param maxPerSite   pages of one site allowed before other sites' pages (0 = no limit)
      */
-    public record Search(String apiKey, int results, int monthlyLimit, int demoReserve) {
+    public record Search(String apiKey, int results, int monthlyLimit, int demoReserve, String provider,
+            String serpapiUrl, String savedDir, int subPages, int maxPerSite) {
     }
 }

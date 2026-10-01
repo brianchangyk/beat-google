@@ -15,7 +15,7 @@ import tw.edu.nccu.beatgoogle.text.TextNormalizer;
  * normalized text. A Chinese keyword counts everywhere it appears (Chinese has no spaces).
  * An English keyword counts only as a whole word: the characters around it must not be
  * English letters or digits, so {@code ai} is not counted in {@code said} but is counted
- * in {@code AI代理}.
+ * in {@code AI代理}. Counts are keyed by the keyword as the user typed it ({@code display}).
  */
 @Component
 public class WordCounter {
@@ -26,7 +26,7 @@ public class WordCounter {
         this.normalizer = normalizer;
     }
 
-    /** Counts every keyword; each keyword gets an entry, also when the page failed. */
+    /** Counts every keyword (keyed by {@code display}); each keyword gets an entry, also when the page failed. */
     public Map<String, KeywordCount> count(WebPage page, List<Keyword> keywords) {
         String title = normalizer.normalize(page.title());
         String body = normalizer.normalize(page.body());
@@ -34,11 +34,11 @@ public class WordCounter {
         for (Keyword keyword : keywords) {
             String pattern = normalizer.normalize(keyword.text());
             if (pattern.isEmpty()) {
-                counts.put(keyword.text(), KeywordCount.ZERO);
+                counts.put(keyword.display(), KeywordCount.ZERO);
                 continue;
             }
             BoyerMooreMatcher matcher = new BoyerMooreMatcher(pattern);
-            counts.put(keyword.text(), new KeywordCount(countIn(title, matcher), countIn(body, matcher)));
+            counts.put(keyword.display(), new KeywordCount(countIn(title, matcher), countIn(body, matcher)));
         }
         return counts;
     }

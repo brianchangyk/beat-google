@@ -29,4 +29,21 @@ class PageScorerTest {
     void missingKeywordCountsAsZero() {
         assertThat(new PageScorer(3).score(Map.of(), List.of(new Keyword("ai")))).isZero();
     }
+
+    @Test
+    void coverageIsTheShareOfKeywordsOnThePage() {
+        List<Keyword> keywords = List.of(new Keyword("ai"), new Keyword("代理"));
+        assertThat(PageScorer.coverage(Map.of("ai", new KeywordCount(1, 0), "代理", new KeywordCount(0, 3)), keywords))
+                .isEqualTo(1.0);
+        assertThat(PageScorer.coverage(Map.of("ai", new KeywordCount(0, 5), "代理", KeywordCount.ZERO), keywords))
+                .isEqualTo(0.5);
+        assertThat(PageScorer.coverage(Map.of(), keywords)).isZero();
+        assertThat(PageScorer.coverage(Map.of(), List.of())).isZero();
+    }
+
+    @Test
+    void coverageUsesKeywordWeights() {
+        List<Keyword> keywords = List.of(new Keyword("ai", 2), new Keyword("agent"));
+        assertThat(PageScorer.coverage(Map.of("ai", new KeywordCount(0, 1)), keywords)).isEqualTo(2.0 / 3);
+    }
 }

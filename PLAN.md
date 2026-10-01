@@ -28,7 +28,7 @@ class. `java.util` lists, maps, sets and `ArrayDeque` are used as normal.
 ### 2.1 Models (`model/`)
 
 ```java
-record Keyword(String text, double weight) {}            // text is normalized; weight 1.0 by default
+record Keyword(String text, double weight, String display) {}   // text = matching form; display = as typed; weight 1.0 by default
 
 class WebPage {                                          // one fetched page
     String url;  String finalUrl;  int status;
@@ -205,35 +205,81 @@ https://a.tw/  ai:2 代理:0  (own 2.0, total 6.0)
 
 ### 3.1 Search provider
 ```java
-interface SearchProvider { List<SearchHit> search(String query, int n); }
+interface SearchProvider { String name(); List<SearchHit> search(String query, SearchLocale locale); }
 ```
 - `SerpApiProvider`: real Google results through SerpApi
-  (`https://serpapi.com/search.json?engine=google&q=...&api_key=...`; Chinese queries add
-  `google_domain=google.com.tw&gl=tw&hl=zh-tw`). Reads `organic_results[]`. Key from the
-  `SERPAPI_API_KEY` environment variable; a missing or invalid key gives a clear message.
-- `FileSearchProvider`: reads saved results (JSON) for tests and replays.
+  (`GET https://serpapi.com/search.json?engine=google&q=...&api_key=...`). Taiwan
+  (`ZH_TW`, any keyword with Chinese): `google_domain=google.com.tw&gl=tw&hl=zh-tw`;
+  English (`EN`): `google.com`, `gl=us`, `hl=en`. Reads `organic_results[]` (`position`,
+  `link`, `title`, `snippet`). Key from `SERPAPI_API_KEY` (`.env`). Errors become a
+  `SearchException` with a message for the user: missing/invalid key → `NOT_CONFIGURED`
+  (HTTP 503), out of searches → `BUDGET` (429), unreachable/other → `FAILED` (502).
+  "No results" is an empty list, not an error.
+- `FileSearchProvider`: replays saved results (`SavedSearch` JSON files) from a folder;
+  a query matches a file with the same keywords in any order. Used by tests and by the
+  replay mode `beatgoogle.search.provider=file` (no quota used).
+- The query sent to Google is **exactly what the user typed** (only leading/trailing spaces
+  removed). The normalized keywords are used only for our matching and the cache key.
+  Results show the keywords as typed (`Keyword.display`); the matching form can differ
+  (the surname 郁 becomes 鬱 when matching, because 郁 is also the Simplified form of 鬱).
 - Decision: the Google Custom Search API is closed to new customers; SerpApi returns real
   Google rankings with a free plan (250 searches/month). No scraping of Google.
 
-### 3.2 Quota control (`QueryBudget`)
-- Every search result is saved in `cache/search/<hash>.json`; the same query (after
-  normalization) is never paid for twice.
-- A counter file `cache/budget.json` counts paid calls per month; default limit 240,
-  and the last 60 are reserved for the live demo (only the web UI may use them).
-- One user search = **1 API call** (10 results). Stage 4 adds at most 1 more.
+### 3.2 Quota control (`SearchService` + `QueryBudget`)
+- Every search result is saved in `cache/search/<hash>.json`; the key is provider + locale +
+  the sorted keyword texts, so `代理 机器学习` and `機器學習，代理` are paid for only once.
+- `QueryBudget` counts paid searches per calendar month in `cache/budget.json`: limit 240,
+  development (API, eval collection) stops at 180, the last 60 are for the demo web page
+  (Stage 5). A search is counted **before** it is sent, so a timed-out search also counts
+  (SerpApi may have billed it); our count can only be higher than SerpApi's, never lower.
+- One user search = **1 API call** (Google's first page, usually 6–9 regular results).
 
-### 3.3 Algorithm
-1. Search → top 10 hits, keep each hit's Google rank.
-2. For each hit, build a small tree: the hit page as root plus up to 5 linked pages on the
-   same host (depth 1). Score with Stage 2 (post-order).
-3. Sort with `MergeSort`; output `originalRank`, `newRank` and the change.
+### 3.3 Algorithm (`GoogleReranker`)
+1. Search → Google's results (the same page listed twice is kept once), each with its Google rank.
+2. For each result, a small tree: the result page plus its **5 most promising same-site
+   links** (best-first crawl from Stage 2, depth 1; `beatgoogle.search.sub-pages=5`).
+   Results are crawled in parallel (5 threads).
+3. If a result page **cannot be used** (fetch error such as HTTP 403 or robots.txt, or a
+   page with no text at all, e.g. JavaScript-only), **Google's title + snippet** are scored
+   in its place.
+4. **One flat list of pages:** all pages of all trees, each page once (hash map by
+   normalized URL; a page shared by several results, such as a site's homepage, appears once
+   and remembers every result it was found through).
+5. **Page score = own score (Stage 1) × keyword coverage**, where coverage is the share of
+   the keywords (by weight) that appear on the page: a page with only 政大 for `郁方 政大`
+   counts half. Google's results are always listed; found pages only if their score is > 0.
+6. Sort with `MergeSort`: highest score first; ties: Google's results first, in Google's
+   order, then found pages.
+7. **At most 2 pages per site first** (`beatgoogle.search.max-per-site=2`, 0 = off): walking
+   down the sorted list, a site's 3rd and later pages move below all other sites' pages
+   (still in score order, not removed). Sites are counted by host without `www.`.
+
+Why one flat list (decided with the user after the `郁方 政大` check): with one score per
+Google result (its tree combined), results from the same site were lifted by shared pages
+(the department homepage) and the best page found (郁方's faculty profile, which Google did
+not list) was hidden inside a result. Ranking pages directly removes both problems and lets
+us show better pages than Google's, while each Google result still shows its Google rank.
+
+**Interface:** `GET /api/search?q=郁方 政大&refresh=false` returns
+`{query, keywords, locale, fromCache, searchesLeft, googleResults, results: [{rank, url, title,
+score, ownScore, coverage, counts, googleRank, rankChange, foundVia, snippet, usedSnippet,
+fetchError}]}`; `googleRank`/`rankChange` are `null` for pages found through a result.
+
+**Evaluation data:** `eval/queries.json` (20 queries, frozen 2026-10-01).
+`./mvnw spring-boot:run -Dspring-boot.run.arguments="--collect-eval --spring.main.web-application-type=none"`
+saves Google's results for each query in `eval/search_results/serpapi/<id>.json`
+(committed; skips existing files; a failed query is retried on the next run).
 
 **Acceptance criteria**
-- [ ] `SerpApiProvider` tested with saved JSON responses (no real calls), including an
+- [x] `SerpApiProvider` tested with saved JSON responses (no real calls), including an
       error response and a missing key.
-- [ ] `QueryBudget` tested: cache hits are free, the limit and demo reserve are enforced.
-- [ ] Re-running a query costs zero API calls.
-- [ ] Output shows original vs. new rank; works for an English and a Chinese query.
+- [x] `QueryBudget` tested: cache hits are free, the limit and demo reserve are enforced.
+- [x] Re-running a query costs zero API calls.
+- [x] Output shows original vs. new rank; works for an English and a Chinese query.
+- [x] Blocked and empty result pages are scored from Google's title + snippet.
+- [x] One flat list: shared pages listed once, score × keyword coverage, found pages can
+      outrank Google's results.
+- [x] At most 2 pages per site before other sites' pages.
 
 ---
 

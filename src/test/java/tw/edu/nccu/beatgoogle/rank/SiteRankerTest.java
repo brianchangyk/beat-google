@@ -20,7 +20,7 @@ class SiteRankerTest {
     private SiteRanker ranker(FakePageFetcher fetcher) {
         WordCounter counter = new WordCounter(normalizer);
         SiteCrawler crawler = new SiteCrawler(fetcher, new LinkPriority(counter), 2, 20);
-        return new SiteRanker(crawler, counter, new PageScorer(3), SiteScoreMode.BEST, 0.1);
+        return new SiteRanker(crawler, new TreeScorer(counter, new PageScorer(3), SiteScoreMode.BEST, 0.1));
     }
 
     /**

@@ -1,0 +1,26 @@
+{
+  "note": "Stage 6 evaluation queries. Fixed at the start of Stage 3, before any tuning; do not edit.",
+  "frozen_on": "2026-10-01",
+  "queries": [
+    {"id": "zh01", "query": "AI 代理", "lang": "zh", "topic": "tech"},
+    {"id": "zh02", "query": "機器學習 入門", "lang": "zh", "topic": "tech"},
+    {"id": "zh03", "query": "資料結構 演算法", "lang": "zh", "topic": "education"},
+    {"id": "zh04", "query": "台北 美食 推薦", "lang": "zh", "topic": "local"},
+    {"id": "zh05", "query": "颱風 停班停課", "lang": "zh", "topic": "local"},
+    {"id": "zh06", "query": "ETF 定期定額", "lang": "zh", "topic": "finance"},
+    {"id": "zh07", "query": "健保 掛號 費用", "lang": "zh", "topic": "health"},
+    {"id": "zh08", "query": "政大 選課", "lang": "zh", "topic": "education"},
+    {"id": "en01", "query": "ai agent", "lang": "en", "topic": "tech"},
+    {"id": "en02", "query": "binary search tree", "lang": "en", "topic": "education"},
+    {"id": "en03", "query": "spring boot tutorial", "lang": "en", "topic": "tech"},
+    {"id": "en04", "query": "intermittent fasting benefits", "lang": "en", "topic": "health"},
+    {"id": "en05", "query": "index fund vs etf", "lang": "en", "topic": "finance"},
+    {"id": "en06", "query": "best laptop for programming", "lang": "en", "topic": "shopping"},
+    {"id": "en07", "query": "python vs java", "lang": "en", "topic": "tech"},
+    {"id": "en08", "query": "jaguar", "lang": "en", "topic": "ambiguous"},
+    {"id": "mx01", "query": "ChatGPT 使用教學", "lang": "mixed", "topic": "tech"},
+    {"id": "mx02", "query": "Spring Boot 教學", "lang": "mixed", "topic": "tech"},
+    {"id": "mx03", "query": "iPhone 電池 保養", "lang": "mixed", "topic": "shopping"},
+    {"id": "mx04", "query": "机器学习 教程", "lang": "zh-Hans", "topic": "tech"}
+  ]
+}

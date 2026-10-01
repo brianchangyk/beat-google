@@ -1,0 +1,52 @@
+{
+  "query" : "資料結構 演算法",
+  "provider" : "serpapi",
+  "locale" : "ZH_TW",
+  "collectedAt" : "2026-10-01T06:12:22.026323Z",
+  "hits" : [ {
+    "rank" : 1,
+    "url" : "https://hackmd.io/@Jack20000311/HyHae0z_3",
+    "title" : "演算法與資料結構入門",
+    "snippet" : "排序演算法是一種將一組資料按照特定規則重新排列的方法。 常見的排序方法有：. 選擇排序法(Selection Sort) 每次挑最大或最小的，依序移動到對應的位置。"
+  }, {
+    "rank" : 2,
+    "url" : "https://ihower.tw/cs/data-structure-algorithm.html",
+    "title" : "程式語言3: 資料結構和演算法- App 開發基礎",
+    "snippet" : "11. 什麽是演算法? 1960 年代發明的結構化程式設計（Structured programming 是一種編程典範。它採用函式、程式碼區塊、for循環以及while循環等結構，來取代傳統的goto語法 ..."
+  }, {
+    "rank" : 3,
+    "url" : "https://master.get.com.tw/it/column/detail.aspx?no=913189",
+    "title" : "資料結構與演算法：打好基礎，面向未來",
+    "snippet" : "資料結構與演算法是程式設計核心能力，對於資工/資管考生及求職者不可或缺。它決定資料存取效率，常見結構有陣列、堆疊、樹、圖等。掌握Stack(函數呼叫、LIFO、速度快) ..."
+  }, {
+    "rank" : 4,
+    "url" : "https://www.udemy.com/course/algorithm-data-structure/?srsltid=AU7gw4VH0hV_M1-wwtfUaN_YOu_W9ICyYsn8pATOjWu1aA-7Ome5c1EB",
+    "title" : "資料結構與演算法(JavaScript)",
+    "snippet" : "超過1350分鐘的coding面試必考題大全，用JavaScript學習資料結構與演算法，內容含排序演算法、主定理、連結串列、雜湊表、二元搜尋樹、優先佇列、霍夫曼演算法、最小生成樹 ..."
+  }, {
+    "rank" : 5,
+    "url" : "https://www.reddit.com/r/learnprogramming/comments/zh9brb/how_do_you_learn_data_structures_and_algorithms/?tl=zh-hant",
+    "title" : "你們是怎麼學資料結構和演算法的！ : r/learnprogramming",
+    "snippet" : "你們這些人都是怎麼學的啊？大家都說刷LeetCode和Codewars，但我每次試著做個簡單題都做不出來。你們會去看解答，然後研 ..."
+  }, {
+    "rank" : 6,
+    "url" : "http://alrightchiu.github.io/SecondRound/mu-lu-yan-suan-fa-yu-zi-liao-jie-gou.html",
+    "title" : "目錄：演算法與資料結構",
+    "snippet" : "目錄：演算法與資料結構 · 演算法與資料結構 · Complexity系列文章 · 基本資料結構系列文章 · Sort系列文章 · Tree系列文章 · Hash Table系列文章 · Graph系列文章."
+  }, {
+    "rank" : 7,
+    "url" : "https://ithelp.ithome.com.tw/m/articles/10259159",
+    "title" : "Day1: 開始學習演算法和資料結構的契機 - iT 邦幫忙",
+    "snippet" : "目前透過線上教學課程以及看書的方式來學習演算法，非常推薦白話演算法這本書(這不是業配)，學演算法最痛苦的就是吸收不了艱澀難懂的理論，這本書拯救了演算法麻瓜，真的把 ..."
+  }, {
+    "rank" : 8,
+    "url" : "https://www.youtube.com/watch?v=WNN2-jw1EVU",
+    "title" : "【圖解演算法教學】一次搞懂「資料結構」與「演算法」到底是什麼？ ...",
+    "snippet" : "【圖解演算法教學】一次搞懂「資料結構」與「演算法」到底是什麼？ 入門|介紹|教學|LeetCode|資料結構完整課程，了解更多(JAVA ..."
+  }, {
+    "rank" : 9,
+    "url" : "https://www.tableau.com/zh-tw/learn/articles/books-about-data-structures-algorithms",
+    "title" : "適合各種程度讀者的8 本資料結構和演算法書籍",
+    "snippet" : "這本書涵蓋各種資料類型以及如何對這些資料進行排序和分析，而且重點介紹對於搜尋、排序和程序處理相當實用的重要演算法。為了讓讀者獲得實際的操作經驗，這本書還有輔助 ..."
+  } ]
+}

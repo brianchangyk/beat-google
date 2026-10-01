@@ -46,6 +46,9 @@ beat-google/
 ./mvnw spring-boot:run              # start the app on http://localhost:8080
 ./mvnw package                      # build target/beat-google-*.jar
 curl "http://localhost:8080/api/pages?keywords=ai%20agent&urls=https://example.com"
+curl -G http://localhost:8080/api/search --data-urlencode "q=AI 代理"     # uses 1 SerpApi search unless cached
+./mvnw spring-boot:run -Dspring-boot.run.arguments="--beatgoogle.search.provider=file"   # replay saved results, no quota
+./mvnw spring-boot:run -Dspring-boot.run.arguments="--collect-eval --spring.main.web-application-type=none"
 ```
 
 ## Rules (follow these every time)

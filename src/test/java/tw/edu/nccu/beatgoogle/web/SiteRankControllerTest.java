@@ -53,10 +53,10 @@ class SiteRankControllerTest {
                 .andExpect(jsonPath("$.results[0].tree.ownScore").value(4.0))
                 .andExpect(jsonPath("$.results[0].tree.nodeScore").value(6.0))
                 .andExpect(jsonPath("$.results[0].tree.children[0].url").value("https://zh.test/%E8%AA%B2%E7%A8%8B"))
-                .andExpect(jsonPath("$.results[0].tree.children[0].counts['機器學習'].body").value(2))
+                .andExpect(jsonPath("$.results[0].tree.children[0].counts['机器学习'].body").value(2))
                 .andExpect(jsonPath("$.results[1].score").value(0.0))
                 .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
-        assertThat(json).contains("\"printedTree\"").contains("機器學習:2").doesNotContain("\"body\":\"");
+        assertThat(json).contains("\"printedTree\"").contains("机器学习:2").doesNotContain("\"body\":\"");
     }
 
     @Test

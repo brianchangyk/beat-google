@@ -1,0 +1,52 @@
+{
+  "query" : "ai 代理",
+  "provider" : "serpapi",
+  "locale" : "ZH_TW",
+  "collectedAt" : "2026-10-01T06:10:11.899204Z",
+  "hits" : [ {
+    "rank" : 1,
+    "url" : "https://www.designthinking.com.tw/posts/2f6229aa-7872-46a5-89d8-d7ab0ae3d741",
+    "title" : "AI 取代新人雜務之後，誰來監督AI 代理？",
+    "snippet" : "史丹佛 究顯示AI 高曝險職業新人就業落後19%，OpenAI 代理越界事件接連曝光。當新人不再做雜務，企業要從哪裡培養能監督AI 的人？"
+  }, {
+    "rank" : 2,
+    "url" : "https://learn.microsoft.com/zh-tw/azure/logic-apps/create-autonomous-agent-workflows",
+    "title" : "建立自主AI 代理工作流程- Azure Logic Apps",
+    "snippet" : "建立自主的代理式工作流程，利用AI 代理迴圈與大型語言模型（LLM），在Azure Logic Apps 中無需人工操作即可完成任務。"
+  }, {
+    "rank" : 3,
+    "url" : "https://news.cnyes.com/news/id/6443935",
+    "title" : "Anthropic搶進華爾街！推10款AI代理工具金融資訊巨頭股價跳水",
+    "snippet" : "Anthropic 此次共推出10 款新AI 代理工具。根據公司說明，新工具可協助金融從業人員為客戶會議製作募資簡報、分析財務報表，甚至在偵測到潛在法遵風險時， ..."
+  }, {
+    "rank" : 4,
+    "url" : "https://apps.apple.com/tw/app/%E6%99%BA%E8%83%BD%E8%81%8A%E5%A4%A9ai%E4%BB%A3%E7%90%86/id6741027873",
+    "title" : "智能聊天AI代理 - App Store",
+    "snippet" : "Chat AI Agent GPT 是您的一體化AI 助手，為您提供即時答案、更智慧的寫作體驗，以及提升日常生產力。 自然對話、分析照片、摘要內容，並在幾秒鐘內獲得工作、學習與 ..."
+  }, {
+    "rank" : 5,
+    "url" : "https://techorange.com/2026/05/18/claudes-ai-agent-control-plane/",
+    "title" : "AI 代理戰場轉移：超越模型智商軍備賽，Anthropic 卡位企業 ...",
+    "snippet" : "當AI 代理開始執行具有實際影響力的任務，《VentureBeat》調查顯示，安全與權限管理在代理平台選擇標準中均排名第一，1 月為39.3%、2 月為37.1%。對代理 ..."
+  }, {
+    "rank" : 6,
+    "url" : "https://futurecity.cw.com.tw/article/3915?rec=i2i&from_id=4017&from_index=8",
+    "title" : "AI代理顛覆數位治理，企業需先建立風險框架｜余若凡・台灣網 ...",
+    "snippet" : "A： 代理型AI能主動偵測需求、自動下訂單、完成任務，但自主性高，也將翻轉傳統以人為中心的治理模式。企業導入前必須先想清楚：權限如何設定、例外狀況由 ..."
+  }, {
+    "rank" : 7,
+    "url" : "https://codelabs.developers.google.com/build-ai-agent-google-adk?hl=zh-tw",
+    "title" : "使用Google ADK 建構AI 代理",
+    "snippet" : "在本程式碼研究室中，您將使用Google 的Agent Development Kit (ADK) 和Gemini，逐步建構第一個AI 代理。您將建立基本的網誌文章撰寫代理程式，規劃及撰寫 ..."
+  }, {
+    "rank" : 8,
+    "url" : "https://www.gvm.com.tw/article/132333?srsltid=AU7gw4XCq8hfFfpQFzpZ38tqEXVqwJ9sj-CIrhRkJ9ShtyQd3rBN4AoW",
+    "title" : "防堵AI代理失控！輝達攜手大廠新創，打造AI資安聯盟",
+    "snippet" : "今年7月底，輝達（NVIDIA）、微軟（Microsoft）、CrowdStrike、Databricks、Hugging Face等37家科技大廠與新創公司，共同成立「Open Secure AI Alliance」 ..."
+  }, {
+    "rank" : 9,
+    "url" : "https://content.peaker.com.tw/agentic-ai-%E6%98%AF%E4%BB%80%E9%BA%BC%EF%BC%9F/",
+    "title" : "Agentic AI 是什麼？代理式AI 如何超越單點式AI - AI峰哥",
+    "snippet" : "Agentic AI 在中文通常被稱為「代理式AI」 ，這個代理的概念並非單純代辦，而是代表某個目標或角色，主動做出判斷與行動。"
+  } ]
+}

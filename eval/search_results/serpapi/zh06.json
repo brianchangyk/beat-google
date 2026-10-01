@@ -1,0 +1,52 @@
+{
+  "query" : "etf 定期定額",
+  "provider" : "serpapi",
+  "locale" : "ZH_TW",
+  "collectedAt" : "2026-10-01T06:12:25.692775Z",
+  "hits" : [ {
+    "rank" : 1,
+    "url" : "https://udn.com/news/story/123006/9498620",
+    "title" : "0050定期定額突破百萬戶",
+    "snippet" : "最新ETF定期定額4月交易戶數排行榜出爐，前十大標的均由台股ETF包辦，同時，元大台灣50（0050）首度突破百萬戶，再創市場新猷。"
+  }, {
+    "rank" : 2,
+    "url" : "https://news.tvbs.com.tw/life/3049770",
+    "title" : "定期定額超夯！台股ETF存股族最愛「這10檔」 三數據創新高",
+    "snippet" : "台股ETF定期定額買氣自今年下半年以來持續升溫，根據「投信投顧公會」統計，至10月止，包括每月扣款戶數、筆數出現連續4個月正成長，有10檔高人氣台 ..."
+  }, {
+    "rank" : 3,
+    "url" : "https://www.sitca.org.tw/ROC/SITCA_ETF/etf_averaging2.aspx?txtFundYM=",
+    "title" : "ETF定期定額｜SITCA投信投顧公會",
+    "snippet" : "扣款戶數 · 3,528,124 ; 扣款筆數 · 6,519,788 ; 扣款金額(億元) · 308.06."
+  }, {
+    "rank" : 4,
+    "url" : "https://cava.tw/money/investment/256069",
+    "title" : "第一不是0050！存股族最愛定期定額ETF排行",
+    "snippet" : "台灣證券交易所昨（11）日公布2025年1月「定期定額ETF」前20強排行榜，由「國泰永續高股息（00878）」穩坐冠軍寶座，擁有26.1萬戶定期定額投資者，依舊是 ..."
+  }, {
+    "rank" : 5,
+    "url" : "https://www.storm.mg/lifestyle/5372357",
+    "title" : "0056、00878輸了！台灣最強定期定額ETF是它，「交易戶數 ...",
+    "snippet" : "2025年4月ETF定期定額排名 · 1、元大台灣50（0050），343896戶 · 2、國泰永續高股息（00878），304351戶 · 3、富邦台50（006208），261106戶 · 4、元大高 ..."
+  }, {
+    "rank" : 6,
+    "url" : "https://smart.businessweekly.com.tw/Reading/IndepArticle.aspx?id=6014648",
+    "title" : "台股長期趨勢向上！長線投資ETF能定期定額無腦買？股魚：得 ...",
+    "snippet" : "這裡咪編直接告訴大家股魚在書中的答案，「可以，就ETF定期定額買下去就好了，不用想那麼多」。為什麼股魚會這麼說呢？因為股魚認為這個問題根本就是個假 ..."
+  }, {
+    "rank" : 7,
+    "url" : "https://news.cnyes.com/news/id/6148012",
+    "title" : "存股風向變了！0050稱霸ETF定期定額冠軍劍指50萬戶新 ...",
+    "snippet" : "證交所公布最新8 月ETF 定期定額排行榜，元大台灣50(0050-TW) 月增逾5 萬人續稱霸，達48.4 萬戶，顯見調降費用率與分割股價，持續吸引小資族、為小孩 ..."
+  }, {
+    "rank" : 8,
+    "url" : "https://www.businesstoday.com.tw/tag?name=ETF%20%E5%AE%9A%E6%9C%9F%E5%AE%9A%E9%A1%8D",
+    "title" : "ETF 定期定額最新、熱門精選文章",
+    "snippet" : "對於定期定額族群而言，股市拉回反而是檢驗手上ETF含金量的最佳「期中考」。盤點存股族最愛的10大ETF，有2檔就算遭遇股災修正，今年以來的含息報酬率還是 ..."
+  }, {
+    "rank" : 9,
+    "url" : "https://tw.stock.yahoo.com/news/%E8%B6%8A%E8%B7%8C%E8%B6%8A%E8%B2%B7-%E5%8F%B0%E8%82%A1etf-3%E6%9C%88%E5%AE%9A%E6%9C%9F%E5%AE%9A%E9%A1%8D%E6%96%B0%E6%88%B6%E5%A2%9E-201000190.html",
+    "title" : "越跌越買！台股ETF 3月定期定額新戶增",
+    "snippet" : "ETF定期定額交易戶數，3月排名前20以台股市值型、高股息型、美股市值型為三大族群，名單與2月有19檔重複，唯一新面孔是3月2日掛牌的凱基台灣TOP 50（ ..."
+  } ]
+}

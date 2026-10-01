@@ -19,7 +19,9 @@ import tw.edu.nccu.beatgoogle.model.Keyword;
  *   <li>{@code word:2} gives a keyword weight 2 (default 1); {@code ：} works too.</li>
  *   <li>Duplicates are removed; the first one wins.</li>
  * </ul>
- * Example: {@code 机器学习，代理} → {@code 機器學習}, {@code 代理}.
+ * Each keyword keeps the words as typed ({@code display}) and a normalized form for matching
+ * ({@code text}). Example: {@code 机器学习，代理} → shown as {@code 机器学习}, {@code 代理};
+ * matched as {@code 機器學習}, {@code 代理}.
  */
 @Component
 public class QueryParser {
@@ -68,7 +70,8 @@ public class QueryParser {
             String normalized = normalizer.normalize(term);
             if (!normalized.isEmpty()) {
                 double w = weight == null ? 1.0 : Double.parseDouble(weight);
-                keywords.putIfAbsent(normalized, new Keyword(normalized, w));
+                String typed = term.strip().replaceAll("\\s+", " ");
+                keywords.putIfAbsent(normalized, new Keyword(normalized, w, typed));
             }
         }
         return new ArrayList<>(keywords.values());

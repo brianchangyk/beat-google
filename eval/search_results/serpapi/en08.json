@@ -1,0 +1,37 @@
+{
+  "query" : "jaguar",
+  "provider" : "serpapi",
+  "locale" : "EN",
+  "collectedAt" : "2026-10-01T06:13:01.343645Z",
+  "hits" : [ {
+    "rank" : 1,
+    "url" : "https://www.jaguar.com/en-us/jdx/index.html",
+    "title" : "Jaguar | Inspire Like No Other | Challenge Convention",
+    "snippet" : "Since 1935, Jaguar has been at its best when looking forward. With fearless creativity at our core, we continue to challenge convention."
+  }, {
+    "rank" : 2,
+    "url" : "https://en.wikipedia.org/wiki/Jaguar",
+    "title" : "Jaguar",
+    "snippet" : "The jaguar (Panthera onca) is a large cat species and the only living member of the genus Panthera that is native to the Americas."
+  }, {
+    "rank" : 3,
+    "url" : "https://www.jaguar.com/en-xi/jdx/market-selector.html",
+    "title" : "Market Selector | Jaguar | View the site in your preferred ...",
+    "snippet" : "Discover the different language sites we have to make browsing our vehicle range's easier. We have over 100 different language options available."
+  }, {
+    "rank" : 4,
+    "url" : "https://www.jlr.com/",
+    "title" : "JLR Corporate Website",
+    "snippet" : "The Media Source For All The Latest JLR And Related Industry News, Packed Full Of The Latest News Articles, Up To Date Information, Photos And Videos."
+  }, {
+    "rank" : 5,
+    "url" : "https://x.com/Jaguar",
+    "title" : "Jaguar",
+    "snippet" : "Jaguar. @Jaguar. Copy nothing. Global. jaguar.com/copy-nothing · Joined August 2011 · 1. Following · 1.1M. Followers. Mention. Follow. Posts Posts Replies ..."
+  }, {
+    "rank" : 6,
+    "url" : "https://open.spotify.com/album/6aW67R0sshdUwtbJEG2uQR",
+    "title" : "JAGUAR - Album by Victoria Monét",
+    "snippet" : "Listen to JAGUAR on Spotify · album · Victoria Monét · 2020 · 9 songs. ... JAGUAR II : Deluxe. Album • 2024. We Might Even Be Falling In Love (Duet). Single ..."
+  } ]
+}

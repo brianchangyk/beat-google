@@ -1,0 +1,47 @@
+{
+  "query" : "机器学习 教程",
+  "provider" : "serpapi",
+  "locale" : "ZH_TW",
+  "collectedAt" : "2026-10-01T06:49:41.330814Z",
+  "hits" : [ {
+    "rank" : 1,
+    "url" : "https://www.cnblogs.com/edisontalk/p/-/quick-start-on-machine-learning",
+    "title" : "机器学习入门：基础知识与快速开始",
+    "snippet" : "本文介绍了机器学习的基本概念，通过一个预测公众号文章阅读量的案例介绍了如何进行一个机器学习的实战步骤，最后介绍了将训练好的机器学习模型与线上 ..."
+  }, {
+    "rank" : 2,
+    "url" : "https://book.openmv.cc/ru/example/03-Machine-Learning/",
+    "title" : "03-Machine-Learning · OpenMV中文入门教程",
+    "snippet" : "Home · Выбор языка · Введение · Видеоуроки · Подробные характеристики OpenMV · Быстрый старт за 10 минут · Базовые знания по обработке изображений ..."
+  }, {
+    "rank" : 3,
+    "url" : "https://www.ibm.com/cn-zh/think/topics/machine-learning-use-cases",
+    "title" : "机器学习示例、应用程序和用例",
+    "snippet" : "机器学习(ML)是人工智能(AI) 的子领域，指机器通过识别模式和生成预测，从数据集和过去的经验中学习，是一个价值210 亿美元的全球产业，预计到2029 年，产业价值将 ..."
+  }, {
+    "rank" : 4,
+    "url" : "https://www.aidoczh.com/labelstudio/guide/ml_tutorials.html",
+    "title" : "机器学习示例与教程",
+    "snippet" : "机器学习示例与教程 ; 使用BERT模型进行文本分类. 自然语言处理, 文本分类, BERT, Hugging Face ; 使用EasyOCR从图像中转录文本. 计算机视觉、光学字符识别、EasyOCR ; 使用 ..."
+  }, {
+    "rank" : 5,
+    "url" : "https://www.youtube.com/playlist?list=PLmOn9nNkQxJHETOAyV3mGeK9wAWyCqwIu",
+    "title" : "【尚硅谷】Python机器学习深度学习教程提供源码课件",
+    "snippet" : "【尚硅谷】Python机器学习深度学习教程提供源码课件 · 01 尚硅谷机器学习深度学习行业背景 · 02 尚硅谷机器学习深度学习学习这门课所必备的背景知识 · 03 尚硅谷机器学习深度 ..."
+  }, {
+    "rank" : 6,
+    "url" : "https://tjxj.github.io/",
+    "title" : "R2ML",
+    "snippet" : "第1 章 机器学习入门指南（极简版）. 我更倾向于把它称为一本百科百科全书，我会把基础框架搭好并开源，每一个章节，大家如果有更好的文章可以投稿给 ..."
+  }, {
+    "rank" : 7,
+    "url" : "https://www.showmeai.tech/tutorials/35",
+    "title" : "深度学习教程：吴恩达专项课程· 全套笔记解读",
+    "snippet" : "内容章节 · 深度学习教程(1) | 深度学习概论 · 深度学习教程(2) | 神经网络基础 · 深度学习教程(3) | 浅层神经网络 · 深度学习教程(4) | 深层神经网络 · 深度 ..."
+  }, {
+    "rank" : 8,
+    "url" : "https://ml.meetcoding.cn/",
+    "title" : "机器学习教程",
+    "snippet" : "基础知识课程介绍了机器学习基础知识和核心概念。 高级课程. 高级课程将介绍各种工具和技术来解决各种机器学习 ..."
+  } ]
+}

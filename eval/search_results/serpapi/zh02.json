@@ -1,0 +1,47 @@
+{
+  "query" : "機器學習 入門",
+  "provider" : "serpapi",
+  "locale" : "ZH_TW",
+  "collectedAt" : "2026-10-01T06:11:08.128276Z",
+  "hits" : [ {
+    "rank" : 1,
+    "url" : "https://www.cs.nccu.edu.tw/~chaolin/courses/ml24fp.html",
+    "title" : "機器學習概論(Introduction to Machine Learning)@政治大學",
+    "snippet" : "這一課程以介紹機器學習與深度學習的基本觀念和相關應用為目的。機器學習是人工智慧領域的重要區塊，近年以來因為計算技術的急速進步，許多過去的理論已經變成實用的技術。"
+  }, {
+    "rank" : 2,
+    "url" : "https://www.reddit.com/r/learnmachinelearning/comments/vgtrsa/what_are_some_of_the_great_resources_to_learn/?tl=zh-hant",
+    "title" : "想學機器學習，從入門到精通，有哪些好資源？",
+    "snippet" : "因為我是新手，需要機器學習學生的幫忙。請推薦一些很棒的資源（課程、書籍、部落格等等），能幫助我從基礎到進階 ..."
+  }, {
+    "rank" : 3,
+    "url" : "https://www.books.com.tw/web/sys_bbotm/books/190102/?pd=7&srsltid=AU7gw4WS-xnJx_g8YDlDnakeowxwvMDkIQbuZzb5DYni3wVr3uDQDbWy",
+    "title" : "博客來-人工智慧/機器學習",
+    "snippet" : "Scikit-learn 詳解與企業應用：機器學習最佳入門與實戰. 作者：陳昭明. 79折優惠價$695 ..."
+  }, {
+    "rank" : 4,
+    "url" : "https://techorange.com/2019/12/27/kaggle-new-free-courses/",
+    "title" : "上班族自學Python、機器學習寶典！Kaggle 全新免費課程教 ...",
+    "snippet" : "快速上手，由淺入深搞動機器學習 ... 一共12 門課，包括一節測試課。 課程的設置是以實用為導向，按照數據項目所需要的核心技能來分小節，保證學完就能用， ..."
+  }, {
+    "rank" : 5,
+    "url" : "https://blog.techbridge.cc/2018/05/11/python-data-science-and-machine-learning-matplotlib-tutorial/",
+    "title" : "用Python 自學資料科學與機器學習入門實戰：Matplotlib 基礎入門",
+    "snippet" : "本系列文章將透過系統介紹資料科學（Data Science）相關的知識，透過Python 帶領讀者從零開始進入資料科學的世界。這邊我們將介紹Matplotlib 這個Python ..."
+  }, {
+    "rank" : 6,
+    "url" : "https://www.youtube.com/channel/UCSNPCGvMYEV-yIXAVt3FA5A",
+    "title" : "10程式中",
+    "snippet" : "全民瘋AI系列《經典機器學習》實體書正式出版 購買資訊請查看資訊欄連結！ · Python 全民瘋AI系列[Day 1] 全網最適合初學者的機器學習入門教材——目標介紹 · Python 全民瘋 ..."
+  }, {
+    "rank" : 7,
+    "url" : "https://zhuanlan.zhihu.com/p/693979383",
+    "title" : "小白如何入门机器学习？最快的路径就是跟AI大模型结对学习",
+    "snippet" : "因此， 我非常推荐大家可以先从非常入门的理论开始，比如什么是监督学习，也就是你的数据是有标签的，举例来说，你要通过一个人的体重预测一个人的身高， ..."
+  }, {
+    "rank" : 8,
+    "url" : "https://www.sanmin.com.tw/product/index/013247613?srsltid=AU7gw4UFSwrrys8yJ6uzDwe18ap_Y-H3KONXNytAATuNwnqEj8VvOdKI",
+    "title" : "Scikit-learn 詳解與企業應用：機器學習最佳入門與實戰(電子書)",
+    "snippet" : "以Scikit-learn套件為主體，介紹各類的演算法，同時提供大量應用實例，全面性的掌握理論、技術與實作，為機器學習入門者的最佳夥伴！ ☆詳細的程式說明☆遵循完整的機器 ..."
+  } ]
+}

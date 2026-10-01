@@ -27,6 +27,11 @@ class BeatGooglePropertiesTest {
         assertThat(properties.search().results()).isEqualTo(10);
         assertThat(properties.search().monthlyLimit()).isEqualTo(240);
         assertThat(properties.search().demoReserve()).isEqualTo(60);
+        assertThat(properties.search().provider()).isEqualTo("serpapi");
+        assertThat(properties.search().serpapiUrl()).isEqualTo("https://serpapi.com/search.json");
+        assertThat(properties.search().savedDir()).isEqualTo("eval/search_results/serpapi");
+        assertThat(properties.search().subPages()).isEqualTo(5);
+        assertThat(properties.search().maxPerSite()).isEqualTo(2);
         assertThat(properties.cacheDir()).isEqualTo("cache");
     }
 }

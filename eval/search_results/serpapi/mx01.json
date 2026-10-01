@@ -1,0 +1,47 @@
+{
+  "query" : "chatgpt 使用教學",
+  "provider" : "serpapi",
+  "locale" : "ZH_TW",
+  "collectedAt" : "2026-10-01T06:13:08.629701Z",
+  "hits" : [ {
+    "rank" : 1,
+    "url" : "https://vocus.cc/article/690180c7fd89780001ba3cc0",
+    "title" : "ChatGPT AI 入門教學：讓AI 幫你寫出吸睛的行銷文案",
+    "snippet" : "ChatGPT 是你的行銷文案教練+靈感生成器。 從想主題、寫貼文、到打造品牌故事, AI 都能幫你快速找到語氣、節奏與亮點。 一句話的輸入,換來一整篇文案靈感 ..."
+  }, {
+    "rank" : 2,
+    "url" : "https://aict.nkust.edu.tw/digitrans/?p=2808",
+    "title" : "ChatGPT 怎麼用？6 種ChatGPT 應用方法，利用AI 簡化工作",
+    "snippet" : "ChatGPT 應用1. 蒐集資料ChatGPT 應用2. 撰寫適用不同情境、場合的Email ChatGPT 應用3. 撰寫文章或摘錄重點ChatGPT 應用4. 針對特定社群平台創作合適的內容"
+  }, {
+    "rank" : 3,
+    "url" : "https://shinphotos.com/chatgpt-5/",
+    "title" : "【ChatGPT教學線上課程】正確學會ChatGPT的20堂課！第一 ...",
+    "snippet" : "本課程旨在幫助您掌握ChatGPT的精華,並教您如何在第一次學習AI時輕鬆上手。 我們將深入介紹ChatGPT的原理和運作方式,並提供一系列精心設計的課程… 透過這10堂課,您將能夠 ..."
+  }, {
+    "rank" : 4,
+    "url" : "https://rd.coach/how-to-use-chatgpt-in-daily-life/",
+    "title" : "如何在日常生活中使用ChatGPT？ - AI教學與工具實戰總覽",
+    "snippet" : "ChatGPT具有強大的語言生成能力和實用性，可以在日常生活中的各個方面發揮作用。通過將其應用於文案撰寫、自動回覆、語言學習等場景，用戶可以更有效地完成各類任務。同時 ..."
+  }, {
+    "rank" : 5,
+    "url" : "https://www.seoseo.com.tw/blog/article_detail_802.html",
+    "title" : "ChatGPT是什麼？ChatGPT在SEO上的五大應用實例教學",
+    "snippet" : "Step1：首先，您需要一個ChatGPT Plus 帳戶和一個Avian.io帳戶（免費試用14 天），才能使用Avian 模組將ChatGPT 與您的GA4 數據連接起來。 Step2 ..."
+  }, {
+    "rank" : 6,
+    "url" : "https://www.ezlook.com.tw/faq_page.asp?QID=231",
+    "title" : "AI 指令口訣完整教學：用「人事實地物霧勿」寫出高品質Prompt",
+    "snippet" : "本文將完整說明如何透過「人、事、實、地、物、霧、勿」這套AI 指令口訣,讓ChatGPT、Gemini、Claude 等生成式AI 更清楚理解需求,進而產出更符合實務應用 ..."
+  }, {
+    "rank" : 7,
+    "url" : "https://www.chooseoxygen.com/zh-hk/%E7%B6%B2%E8%AA%8C/chatgpt%E6%9C%89%E4%BB%80%E9%BA%BC%E7%94%A8-%E9%A6%99%E6%B8%AF%E5%92%8C%E4%B8%AD%E6%96%87%E7%94%A8%E5%AE%B6%E7%9A%84%E5%AF%A6%E7%94%A8%E6%95%99%E5%AD%B8",
+    "title" : "ChatGPT有什麼用？6個生活化的ChatGPT實用教學",
+    "snippet" : "ChatGPT有能力理解和生成多種語言，因此絕對可在內容創作和翻譯方面提供協助。除此之外，如果你需要撰寫論文或文章，只要提供主題、結構和語調（甚至是你過往的寫作）， ..."
+  }, {
+    "rank" : 8,
+    "url" : "https://wattbrother.com/203771",
+    "title" : "【AI 聊天】ChatGPT 是什麼、怎麼用？網頁、App 教學",
+    "snippet" : "ChatGPT 可支援多種語言，包含台灣、香港常用的的繁體中文、英文、日文、韓文等等，針對上述語言的轉換，ChatGPT 都能提供文本翻譯、修改、校對以及解釋。"
+  } ]
+}

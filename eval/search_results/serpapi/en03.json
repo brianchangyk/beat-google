@@ -1,0 +1,47 @@
+{
+  "query" : "spring boot tutorial",
+  "provider" : "serpapi",
+  "locale" : "EN",
+  "collectedAt" : "2026-10-01T06:12:30.539515Z",
+  "hits" : [ {
+    "rank" : 1,
+    "url" : "https://www.youtube.com/playlist?list=PLxhSr_SLdXGOIWnnL96g8xVr8lfWinkC7",
+    "title" : "Spring Boot For Beginners Tutorial Project Based Course",
+    "snippet" : "We will learn how you can build a Monthly Challenge REST API project from scratch using Spring Boot Full Stack. REST API and CRUD Operations tutorial using ..."
+  }, {
+    "rank" : 2,
+    "url" : "https://www.tutorialspoint.com/spring_boot/spring_boot_quick_start.htm",
+    "title" : "Spring Boot - Quick Start using CLI",
+    "snippet" : "This chapter will teach you how to create a Spring Boot application using Maven and Gradle. Your system need to have the following minimum requirements to ..."
+  }, {
+    "rank" : 3,
+    "url" : "https://medium.com/@surajkumar.tpoint/spring-boot-tutorial-for-beginners-build-java-applications-step-by-step-b296c14de58a",
+    "title" : "Spring Boot Tutorial for Beginners: Build Java Applications ...",
+    "snippet" : "Step-by-Step Guide to Building a Spring Boot Application · Step 1: Set Up the Environment · Step 2: Create a New Project · Step 3: Import ..."
+  }, {
+    "rank" : 4,
+    "url" : "https://java.fandom.com/wiki/Spring_Boot_Tutorials",
+    "title" : "Spring Boot Tutorials | Java Wiki - Fandom",
+    "snippet" : "[Spring Boot Tutorials] - Contains tutorials on spring boot. It includes many java implementations using Spring Boot [Spring boot API Tutorials] - Contains ..."
+  }, {
+    "rank" : 5,
+    "url" : "https://www.youtube.com/watch?v=R1NyrPj1shc",
+    "title" : "Spring Boot Tutorial for Beginners 10",
+    "snippet" : "Hello! In this video we will integrate MySQL with the springboot rest api application. The initial steps include creating a database and ..."
+  }, {
+    "rank" : 6,
+    "url" : "https://www.linkedin.com/pulse/what-spring-boot-hands-on-tutorial-developers-udhav-khera-qmrzc",
+    "title" : "What is Spring Boot? A Hands-On Tutorial for Developers",
+    "snippet" : "What is Spring Boot? A Hands-On Tutorial for Developers · Step 1: Set Up Your Project · Step 2: Understand the Project Structure · Step 3: Write ..."
+  }, {
+    "rank" : 7,
+    "url" : "https://www.reddit.com/r/learnprogramming/comments/t2iltb/good_tutorials_for_learning_spring_boot/",
+    "title" : "Good tutorials for learning spring boot? : r/learnprogramming",
+    "snippet" : "My new job requires me to learn spring boot. Any good tutorials out there that teach springboot from the scratch that you guys would recommend? Also ..."
+  }, {
+    "rank" : 8,
+    "url" : "https://www.youtube.com/watch?v=d-iLjxICiVw",
+    "title" : "A Complete Tutorial on how to Build a Spring Boot Book API ...",
+    "snippet" : "00:00 - Introduction Of The Project · 02:48 - Initializing Our Project With The Spring Initializer · 08:14 - Explaining the Project Structures ..."
+  } ]
+}

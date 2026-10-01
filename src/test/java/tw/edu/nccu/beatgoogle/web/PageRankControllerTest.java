@@ -46,10 +46,11 @@ class PageRankControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.keywords[0].text").value("機器學習"))
                 .andExpect(jsonPath("$.keywords[1].text").value("代理"))
+                .andExpect(jsonPath("$.keywords[0].display").value("机器学习"))   // as typed
                 .andExpect(jsonPath("$.results[0].rank").value(1))
                 .andExpect(jsonPath("$.results[0].url").value("https://zh.test/hant"))
-                .andExpect(jsonPath("$.results[0].counts['機器學習'].title").value(1))
-                .andExpect(jsonPath("$.results[0].counts['機器學習'].body").value(4))
+                .andExpect(jsonPath("$.results[0].counts['机器学习'].title").value(1))
+                .andExpect(jsonPath("$.results[0].counts['机器学习'].body").value(4))
                 .andExpect(jsonPath("$.results[3].error").value("HTTP 404"))
                 .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
         assertThat(json).contains("機器學習入門"); // Chinese is sent as-is, not as \\u escapes

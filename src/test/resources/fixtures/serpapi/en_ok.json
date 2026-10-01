@@ -1,0 +1,13 @@
+{
+  "search_metadata": {"id": "test-en", "status": "Success"},
+  "search_parameters": {"engine": "google", "q": "ai agent", "google_domain": "google.com", "gl": "us", "hl": "en"},
+  "organic_results": [
+    {"position": 1, "title": "What are AI Agents?", "link": "https://aws.amazon.com/what-is/ai-agents/",
+     "displayed_link": "https://aws.amazon.com › what-is › ai-agents", "snippet": "An AI agent is a software program that can interact with its environment."},
+    {"position": 2, "title": "AI agent - Wikipedia", "link": "https://en.wikipedia.org/wiki/Intelligent_agent",
+     "snippet": "In artificial intelligence, an intelligent agent is an agent that acts..."},
+    {"position": 3, "title": "Agents course", "link": "https://huggingface.co/learn/agents-course/unit1/what-are-agents",
+     "snippet": "Learn what AI agents are."},
+    {"position": 4, "title": "No link here", "snippet": "a result without a link is skipped"}
+  ]
+}

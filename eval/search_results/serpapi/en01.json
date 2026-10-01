@@ -1,0 +1,47 @@
+{
+  "query" : "ai agent",
+  "provider" : "serpapi",
+  "locale" : "EN",
+  "collectedAt" : "2026-10-01T06:09:08.533197Z",
+  "hits" : [ {
+    "rank" : 1,
+    "url" : "https://www.linkedin.com/posts/greg-coquillo_behind-every-good-ai-response-is-a-system-activity-7438971517537005568-U57T",
+    "title" : "AI Agent Architecture: How Modern Systems Work",
+    "snippet" : "An AI agent works differently. It operates around a goal, not a single query. To achieve that goal, an agent can: - break the problem into ..."
+  }, {
+    "rank" : 2,
+    "url" : "https://www.reddit.com/r/Entrepreneurs/comments/1t0pjar/what_an_ai_agent_actually_is_since_every_company/",
+    "title" : "What an AI agent actually is (since every company is now ...",
+    "snippet" : "Most things being sold as agents right now are just chatbots. A real agent handles problems mid-task without you stepping in. Most can't."
+  }, {
+    "rank" : 3,
+    "url" : "https://www.creatio.com/en-gb/glossary/ai-agents-customer-service",
+    "title" : "AI Agents in Customer Service: Enhancing Human Teams ...",
+    "snippet" : "AI agents can power intelligent chatbots and virtual assistants that respond to standard customer questions in natural language."
+  }, {
+    "rank" : 4,
+    "url" : "https://airia.com/blog/agent-guardrails-constraints-two-part-security-framework/",
+    "title" : "The Two-Part Security Framework for AI Agents",
+    "snippet" : "AI agent guardrails and constraints form two halves of enterprise security—content safety and action control. Learn why both are essential."
+  }, {
+    "rank" : 5,
+    "url" : "https://www.artificialintelligence-news.com/news/how-separating-logic-and-search-boosts-ai-agent-scalability/",
+    "title" : "How separating logic and search boosts AI agent scalability",
+    "snippet" : "Separating logic from inference improves AI agent scalability by decoupling core workflows from execution strategies."
+  }, {
+    "rank" : 6,
+    "url" : "https://dribbble.com/shots/27112516-AI-Agent-Website",
+    "title" : "AI Agent Website - Imran Hossen",
+    "snippet" : "This project presents a modern AI-powered SaaS platform designed to help companies scale revenue using autonomous sales agents."
+  }, {
+    "rank" : 7,
+    "url" : "https://www.impactive-ai.com/en-insight/what-is-ai-agent",
+    "title" : "What is an AI Agent? A comprehensive guide ...",
+    "snippet" : "These AI agents perform complex tasks autonomously, beyond simply generating responses, and are bringing about innovative changes to the work ..."
+  }, {
+    "rank" : 8,
+    "url" : "https://www.solulab.com/ai-agent-use-cases/",
+    "title" : "Best AI Agent Use Cases for Enterprises (2026 Guide)",
+    "snippet" : "Explore real-world AI agent use cases, business logics, and enterprise AI agent solutions transforming operations across industries in 2026."
+  } ]
+}

@@ -54,6 +54,16 @@ class QueryParserTest {
     }
 
     @Test
+    void keepsTheWordsAsTypedForDisplay() {
+        // Regression: 郁 (a surname) was shown as 鬱 because the converter turns 郁 into 鬱.
+        List<Keyword> keywords = parser.parse("郁方 政大");
+        assertThat(keywords).extracting(Keyword::display).containsExactly("郁方", "政大");
+        assertThat(keywords).extracting(Keyword::text).containsExactly("鬱方", "政大"); // matching form
+        assertThat(parser.parse("机器学习，AI:2")).extracting(Keyword::display).containsExactly("机器学习", "AI");
+        assertThat(parser.parse("「機器 學習」")).extracting(Keyword::display).containsExactly("機器 學習");
+    }
+
+    @Test
     void colonWithoutNumberIsPartOfTheKeyword() {
         assertThat(texts("c:abc")).containsExactly("c:abc");
     }

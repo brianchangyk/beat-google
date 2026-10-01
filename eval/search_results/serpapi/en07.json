@@ -1,0 +1,42 @@
+{
+  "query" : "python vs java",
+  "provider" : "serpapi",
+  "locale" : "EN",
+  "collectedAt" : "2026-10-01T06:13:00.031299Z",
+  "hits" : [ {
+    "rank" : 1,
+    "url" : "https://www.reddit.com/r/FullStack/comments/1cw9kbs/java_fullstack_or_python_fullstack_which_is_best/",
+    "title" : "Java fullstack or python fullstack which is best option to ...",
+    "snippet" : "There are opportunities for both python full stack and java fullstack but I want to know which has more broader scope to improve in career ."
+  }, {
+    "rank" : 2,
+    "url" : "https://adtmag.com/articles/2018/08/03/language-popularity.aspx",
+    "title" : "Python, Java Top New Programming Language Popularity ...",
+    "snippet" : "New programming language popularity reports are out, showing perennial leaders Python and Java holding on to the No. 1 spots in two indices."
+  }, {
+    "rank" : 3,
+    "url" : "https://www.quora.com/If-Python-is-far-better-than-C-and-Java-why-are-many-companies-still-hiring-C-and-Java-developers-instead-of-Python-developers",
+    "title" : "If Python is far better than C and Java, why are many ...",
+    "snippet" : "If Python is far better than C and Java, why are many companies still hiring C and Java developers instead of Python developers?"
+  }, {
+    "rank" : 4,
+    "url" : "https://www.dice.com/career-advice/python-swift-javascript-java-best-ways-learn",
+    "title" : "Python, Swift, JavaScript, Java: Best Ways to Learn Them",
+    "snippet" : "Python placed number-one on a recent list of the most popular programming languages taught in college-level introductory computer-science ..."
+  }, {
+    "rank" : 5,
+    "url" : "https://www.facebook.com/groups/python/posts/749848149189085/",
+    "title" : "Should Python be the 2nd programming language learned?",
+    "snippet" : "Python is language like C# or Java? or like script? is it OOP like C#? For example can I build accounting or POS software with only Python?"
+  }, {
+    "rank" : 6,
+    "url" : "https://careertraining.tacomacc.edu/training-programs/python-pl-sql-java-developer-program/",
+    "title" : "Online Oracle SQL and PL/SQL + Python Developer + Java ...",
+    "snippet" : "Python is a powerful, easy-to-learn language widely used in web development, data analysis, and machine learning. In the Python course module, you will master ..."
+  }, {
+    "rank" : 7,
+    "url" : "https://www.facebook.com/groups/itphil/posts/1782574189073395/",
+    "title" : "Backend developer roadmap with JavaScript, Python, and ...",
+    "snippet" : "Java – Used in large-scale applications. • Python – Easy to learn and popular, used in Django or Flask. 2. Frameworks – After learning a ..."
+  } ]
+}

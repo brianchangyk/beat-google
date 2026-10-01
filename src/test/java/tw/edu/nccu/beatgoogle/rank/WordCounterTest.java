@@ -64,7 +64,7 @@ class WordCounterTest {
 
     @Test
     void simplifiedKeywordOnTraditionalFixture() {
-        assertThat(count("zh_hant_utf8.html", "机器学习").get("機器學習")).isEqualTo(new KeywordCount(1, 4));
+        assertThat(count("zh_hant_utf8.html", "机器学习").get("机器学习")).isEqualTo(new KeywordCount(1, 4));
     }
 
     @Test
@@ -77,15 +77,22 @@ class WordCounterTest {
     @Test
     void mixedQueryOnMixedFixture() {
         Map<String, KeywordCount> counts = count("mixed_zh_en.html", "AI 代理");
-        assertThat(counts.get("ai")).isEqualTo(new KeywordCount(2, 4));
+        assertThat(counts.get("AI")).isEqualTo(new KeywordCount(2, 4)); // keyed by the words as typed
         assertThat(counts.get("代理")).isEqualTo(new KeywordCount(1, 2));
     }
 
     @Test
     void big5FixtureSubstringBehavior() {
         Map<String, KeywordCount> counts = count("zh_big5.html", "台灣 大學");
-        assertThat(counts.get("臺灣").title()).isEqualTo(1); // 台 is normalized to 臺 on both sides
+        assertThat(counts.get("台灣").title()).isEqualTo(1); // 台 is normalized to 臺 on both sides
         assertThat(counts.get("大學")).isEqualTo(new KeywordCount(1, 2)); // 大學生, 大學部
+    }
+
+    @Test
+    void surnameYuMatchesAndIsShownAsTyped() {
+        Map<String, KeywordCount> counts = counter.count(body("教師傳習團隊：郁方老師（政治大學）"), parser.parse("郁方 政大"));
+        assertThat(counts).containsOnlyKeys("郁方", "政大");
+        assertThat(counts.get("郁方").body()).isEqualTo(1);
     }
 
     @Test

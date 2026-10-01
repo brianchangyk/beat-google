@@ -8,7 +8,7 @@ Spring Boot web application. The core logic is built from the course's data stru
 
 Traditional Chinese, Simplified Chinese, English and mixed queries are supported.
 
-> Status: **Stage 2 (site ranking)**. See `TODO.md` for progress and `PLAN.md` for the specs.
+> Status: **Stage 3 (re-ranking Google)**. See `TODO.md` for progress and `PLAN.md` for the specs.
 
 ## Requirements
 - Java 17+ (the Maven wrapper downloads Maven itself)
@@ -56,6 +56,68 @@ curl -G http://localhost:8080/api/sites --data-urlencode "keywords=AI 代理" \
   --data-urlencode "urls=https://aws.amazon.com/tw/what-is/ai-agents/,https://www.ithome.com.tw/" \
   --data-urlencode "siteScore=sum"
 ```
+
+### Re-rank Google's results (Stage 3)
+Needs `SERPAPI_API_KEY` in `.env`. Each new search uses 1 of the 250 free SerpApi searches
+per month; the same keywords (any order, Simplified or Traditional) come from the cache for free.
+```bash
+curl -s -G http://localhost:8080/api/search --data-urlencode "q=郁方 政大" | python3 -c "
+import json,sys; d=json.load(sys.stdin); print(d['query'], '| from cache:', d['fromCache'], '| searches left:', d['searchesLeft'])
+for r in d['results']: print(r['rank'], round(r['score'],1), ('Google #%d (%+d)' % (r['googleRank'], r['rankChange'])) if r['googleRank'] else 'found via #' + str(r['foundVia']), r['title'][:40])"
+```
+For each Google result we also fetch its 5 most promising same-site pages. All pages go into
+one list (each page once), scored by keyword counts × the share of your keywords on the page,
+so a page Google did not list can come first. At most 2 pages of one site come before other
+sites' pages. Pages that block crawlers (or show no text) are scored from Google's title and
+snippet instead.
+
+#### `/api/search` response fields
+Top level:
+
+| field | meaning |
+|---|---|
+| `query` | what was sent to Google, exactly as typed |
+| `keywords` | your keywords: `display` = as typed, `text` = internal matching form, `weight` |
+| `locale` | `ZH_TW` (google.com.tw, any keyword with Chinese) or `EN` (google.com) |
+| `fromCache` | `true` = no SerpApi search was used (same keywords searched before) |
+| `searchesLeft` | development searches left this month (the last 60 are kept for the demo) |
+| `googleResults` | how many different pages Google returned |
+| `results` | the ranked pages, best first (below) |
+
+Each entry in `results` (example: 郁方's faculty profile for `郁方 政大`, found through Google's #3):
+```json
+{ "rank": 1,
+  "url": "https://mis2.nccu.edu.tw/zh_tw/Faculty/%E7%89%B9%E8%81%98%E6%95%99%E6%8E%88/%E9%83%81%E6%96%B9-33653605",
+  "title": "郁方 | 政治大學商學院-資訊管理學系",
+  "score": 49, "ownScore": 49, "coverage": 1,
+  "counts": { "郁方": {"title": 1, "body": 43}, "政大": {"title": 0, "body": 3} },
+  "googleRank": null, "rankChange": null, "foundVia": [3],
+  "snippet": "", "usedSnippet": false, "fetchError": null }
+```
+
+| field | meaning |
+|---|---|
+| `rank` | our position (1 = best) |
+| `url` | the page; Chinese is percent-encoded (`%E9%83%81%E6%96%B9` = 郁方) |
+| `title` | the page title (Google's title if we could not read the page) |
+| `score` | what the list is sorted by: `ownScore × coverage` |
+| `ownScore` | Σ weight × (3 × title count + body count) over the keywords |
+| `coverage` | share of the keywords that appear on the page at least once (1 = all, 0.5 = half) |
+| `counts` | per keyword (as typed): appearances in the title and in the body |
+| `googleRank` | Google's position if the page is one of Google's results; `null` = found through one |
+| `rankChange` | `googleRank − rank` for Google results (positive = we moved it up); otherwise `null` |
+| `foundVia` | the Google results whose pages led us here (their Google ranks) |
+| `snippet` | Google's summary text (Google results only) |
+| `usedSnippet` | `true` = the page was blocked, broken or empty, so Google's title + snippet were scored |
+| `fetchError` | why the page could not be read (e.g. `HTTP 403`, `blocked by robots.txt`), else `null` |
+
+How the example's 49 is computed: 郁方 = 3 × 1 (title) + 43 (body) = 46; 政大 = 3 × 0 + 3 = 3;
+own score 49; both keywords present → coverage 1 → score 49. Matching is exact: 「政治大學」
+does not contain 「政大」, so it does not count for 政大. At most 2 pages per site come before
+other sites' pages, so the list is not always strictly by score.
+
+Offline replay of the saved evaluation searches (no quota):
+`./mvnw spring-boot:run -Dspring-boot.run.arguments="--beatgoogle.search.provider=file"`
 
 ## Configuration
 Copy `.env.example` to `.env` and fill in `SERPAPI_API_KEY` (needed from Stage 3).

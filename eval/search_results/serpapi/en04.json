@@ -1,0 +1,47 @@
+{
+  "query" : "intermittent fasting benefits",
+  "provider" : "serpapi",
+  "locale" : "EN",
+  "collectedAt" : "2026-10-01T06:12:31.637482Z",
+  "hits" : [ {
+    "rank" : 1,
+    "url" : "https://corporate.dukehealth.org/in-the-news/7-proven-benefits-intermittent-fasting",
+    "title" : "7 Proven Benefits of Intermittent Fasting",
+    "snippet" : "Intermittent fasting—periods of voluntary abstinence from food and drink—is a broad term that can be applied to many different practices."
+  }, {
+    "rank" : 2,
+    "url" : "https://www.afcfitness.com/post/intermittent-fasting-benefits-and-risks",
+    "title" : "Intermittent Fasting Benefits and Risks",
+    "snippet" : "Weight Loss: This is the most consistent benefit. Research shows participants can lose about 8% of their body weight over six months. can lower ..."
+  }, {
+    "rank" : 3,
+    "url" : "https://www.kingsoopers.com/blog/health/intermittent-fasting",
+    "title" : "What is Intermittent Fasting?",
+    "snippet" : "Intermittent fasting may have the following potential benefits: Improved blood sugar levels4 Improved blood pressure4 Improvements in thinking ..."
+  }, {
+    "rank" : 4,
+    "url" : "https://www.mensjournal.com/health/intermittent-fasting-johns-hopkins-study",
+    "title" : "The Benefits of Intermittent Fasting Go Beyond Weight Loss",
+    "snippet" : "A new study from researchers at Johns Hopkins University has found that intermittent fasting can help you beat stress, lower blood pressure, ..."
+  }, {
+    "rank" : 5,
+    "url" : "https://www.youtube.com/shorts/m5YoUvtRvqk",
+    "title" : "Unlocking the Benefits of Intermittent Fasting: Boost Metabolism ...",
+    "snippet" : "Unlocking the Benefits of Intermittent Fasting: Boost Metabolism & Weight Loss. KaiyaVeda's Guide to the top 5 science-backed weight loss ..."
+  }, {
+    "rank" : 6,
+    "url" : "https://www.lukecoutinho.com/blogs/intermittent-fasting-science/",
+    "title" : "Intermittent Fasting Benefits And Myths: What Science ...",
+    "snippet" : "intermittent fasting can enhance energy, support gut health, and build metabolic resilience."
+  }, {
+    "rank" : 7,
+    "url" : "https://www.readersdigest.ca/health/healthy-living/intermittent-fasting-results/",
+    "title" : "The Potential Benefits of Intermittent Fasting",
+    "snippet" : "Research from the last two decades has also shown that intermittent fasting reduces blood pressure, cholesterol and markers of inflammation."
+  }, {
+    "rank" : 8,
+    "url" : "https://wellness.icliniq.com/qa/intermittent-fasting/what-are-the-benefits-and-potential-side-effects-of-intermittent-fasting",
+    "title" : "I need advise on intermittent fasting. Please help.",
+    "snippet" : "\" Hello doctor, I am a 37-year-old male interested in understanding the concept of intermittent fasting and its potential health benefits. Could you ..."
+  } ]
+}

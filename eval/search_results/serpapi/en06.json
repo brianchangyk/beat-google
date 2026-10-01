@@ -1,0 +1,42 @@
+{
+  "query" : "best laptop for programming",
+  "provider" : "serpapi",
+  "locale" : "EN",
+  "collectedAt" : "2026-10-01T06:12:59.107379Z",
+  "hits" : [ {
+    "rank" : 1,
+    "url" : "https://www.croma.com/unboxed/best-laptop-for-programming?srsltid=AU7gw4UdCEE_c78HBIkuiANzNBHymoUOE9ciMn3HgM495Hx07zoLvwHJ",
+    "title" : "Best laptop for programming in 2024 | Croma Unboxed",
+    "snippet" : "These are the best laptops for programming: 1. Apple MacBook Pro 14-inch 2. Dell XPS 16 3. Microsoft Surface Laptop 5 4. HP Spectre x360 14 2024 5. Acer Swift 3"
+  }, {
+    "rank" : 2,
+    "url" : "https://www.reddit.com/r/SuggestALaptop/comments/1d5xuk5/what_laptop_would_you_suggest_for_programming/",
+    "title" : "What laptop would you suggest for programming, gaming ...",
+    "snippet" : "Im a high school student in college programming, which allows me to take college classes on a college campus starting freshman year. I wanted to study ..."
+  }, {
+    "rank" : 3,
+    "url" : "https://www.quora.com/What-laptop-computer-is-best-for-web-design-or-programming",
+    "title" : "What laptop/computer is best for web design or ...",
+    "snippet" : "What laptop/computer is best for web design or programming?"
+  }, {
+    "rank" : 4,
+    "url" : "https://tech.hindustantimes.com/laptops-pc/news/10-best-laptops-for-coding-and-programming-from-asus-hp-to-dell-choose-your-ultimate-code-companions-71703517303062.html",
+    "title" : "Best laptops for programming: From ASUS, HP to Dell",
+    "snippet" : "Indulge in coding excellence with the Xiaomi Notebook Ultra Max Thin & Light Laptop. It is recognized as one of the best laptops for coding and ..."
+  }, {
+    "rank" : 5,
+    "url" : "https://www.reddit.com/r/PLC/comments/966z3f/best_programming_laptops/",
+    "title" : "Best Programming Laptops? : r/PLC",
+    "snippet" : "If you want a portable laptop with windows as the host, I'd suggest the Dell Precision 5000 series. Get the xeon processor with 32 GB of ram ..."
+  }, {
+    "rank" : 6,
+    "url" : "https://featurelens.com/best-laptop-for-coding/",
+    "title" : "Best Laptop For Coding 2026: Top Picks Tested - Feature Lens",
+    "snippet" : "1. Apple 2024 MacBook Pro – Our Top Choice 2. Dell Inspiron 3530 3. ASUS TUF Gaming A15 4. Lenovo Premium Series IdeaPad 5. HP 14 Inch Laptop"
+  }, {
+    "rank" : 7,
+    "url" : "https://linustechtips.com/topic/1329739-a-good-laptop-for-programming/",
+    "title" : "A good laptop for programming",
+    "snippet" : "It depends what you're programming, but if you're just starting out, most if not all modern laptops will run an IDE like VS Code or VS fine."
+  } ]
+}

@@ -1,0 +1,47 @@
+{
+  "query" : "iphone 電池 保養",
+  "provider" : "serpapi",
+  "locale" : "ZH_TW",
+  "collectedAt" : "2026-10-01T06:13:29.721623Z",
+  "hits" : [ {
+    "rank" : 1,
+    "url" : "https://www.qek888.com/pages/protection-bettery?srsltid=AU7gw4UQoQniS5jKIY7grMLkdnSXGR-K2kZ5WPjnW4lG60LZ7_0sI4aV",
+    "title" : "iPhone電池老是沒電？7種方法教你保養iPhone電池 - Q哥",
+    "snippet" : "就耗盡是因為平常沒有做好保養，所以電池容量下降了，導致你就算充飽電了，電池容量還是大不如前。今天就要針對「電池保養」來為大家解說，相信看完之後你的電池一定能用的"
+  }, {
+    "rank" : 2,
+    "url" : "https://www.facebook.com/fareastone/posts/%E4%BD%A0%E7%9A%84-iphone-%E9%9B%BB%E6%B1%A0%E5%81%A5%E5%BA%B7%E5%BA%A6%E9%82%84%E5%89%A9%E5%A4%9A%E5%B0%91%E5%AD%B8%E6%9C%83%E9%80%996%E6%8B%9B%E7%B6%AD%E6%8C%81%E9%9B%BB%E6%B1%A0%E7%BA%8C%E8%88%AA%E5%8A%9B%E5%85%B6%E5%AF%A6%E4%B8%8D%E9%9B%A3-%E5%AF%A6%E6%B8%AC1%E5%B9%B4%E7%9C%9F%E7%9A%84%E6%9C%89%E7%94%A8-%E5%BF%83%E7%99%BC%E7%8F%BE-iphone-%E9%9B%BB%E6%B1%A0%E5%81%A5%E5%BA%B7%E5%BA%A6/1266928085473017/",
+    "title" : "你的iPhone 電池健康度還剩多少%？ 學會這6招，維持電池 ...",
+    "snippet" : "你的iPhone 電池健康度還剩多少%？ 學會這6招，維持電池續航力其實不難！ 實測1年真的有用 https://fetnet.link/8ahlgt #心發現 #iPhone #電池健康度."
+  }, {
+    "rank" : 3,
+    "url" : "https://www.dado3c.com/blog/posts/auto-power-saving-mode",
+    "title" : "3C達人常用的iPhone電池保養小技巧，自動開啟省電模式",
+    "snippet" : "設定自動偵測電量並跳出通知 · Step 1 開啟iPhone「捷徑」，切換到下方「自動化模式」。 · Step 2 選擇「製作個人自動化操作」，下滑點選「電池電量」。"
+  }, {
+    "rank" : 4,
+    "url" : "https://www.setn.com/klist/741263",
+    "title" : "iphone電池保養相關報導| 三立新聞網SETN.COM",
+    "snippet" : "其中限制iphone充電上限，是否有效眾說紛紜；手機業者則表示「充電習慣」是iPhone越用越耗電的可能原因之一，推薦iphone電池保養6招，平時就能養成，包含 ..."
+  }, {
+    "rank" : 5,
+    "url" : "https://www.instagram.com/reel/DMe7JZXp09c/",
+    "title" : "電池壽命及保養到底要怎麼做，你全知道了？ #dra #iphone ...",
+    "snippet" : "我都會問一下你們這些專業的, iPhone 有電池到底要怎麼維持電池的收面?首先呢,都會建議說不要邊充邊使用手機啦,邊充邊玩遊戲,也在充電的時候,手機就有溫度 ..."
+  }, {
+    "rank" : 6,
+    "url" : "http://previous.applealmond.com/guest-post/iphone",
+    "title" : "iPhone電池保養祕技：關於充電的五大迷思",
+    "snippet" : "迷思一、較便宜的他牌充電器會傷害電池？ 真相：便宜的他牌充電器，雖然不是最優的選擇，但也不致於毀了你的電池。 · 迷思二、充電時別用手機？ 真相：想用 ..."
+  }, {
+    "rank" : 7,
+    "url" : "https://world.taobao.com/lang/zh-tw/shopping-guide/2022127484639641600.htm",
+    "title" : "舊款iPhone 電池保養指南：揭密5W 慢充如何降低發熱並延長 ...",
+    "snippet" : "本文探討舊款iPhone 使用5W 慢充對電池健康的益處，透過實測數據證明低功率充電能有效降低發熱、減緩SEI 膜生長，並提供選購原廠與BSMI 認證相容款的 ..."
+  }, {
+    "rank" : 8,
+    "url" : "https://www.gameapps.hk/news/53500/iphone-6-skill/",
+    "title" : "蘋果官方iPhone電池保養6技巧",
+    "snippet" : "1.官方建議iPhone每次充電到30%-80%之間即可，不要充太滿。 2.手機電量在20%-45%左右及時充電，不要 ..."
+  } ]
+}

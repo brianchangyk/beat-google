@@ -20,6 +20,13 @@ class KeywordTest {
     }
 
     @Test
+    void displayIsWhatTheUserTypedAndDefaultsToTheText() {
+        assertThat(new Keyword("ai").display()).isEqualTo("ai");
+        assertThat(new Keyword("鬱方", 1.0, "郁方").display()).isEqualTo("郁方");
+        assertThat(new Keyword("ai", 2.0, null).display()).isEqualTo("ai");
+    }
+
+    @Test
     void blankTextIsRejected() {
         assertThatThrownBy(() -> new Keyword("  ")).isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> new Keyword(null)).isInstanceOf(NullPointerException.class);
