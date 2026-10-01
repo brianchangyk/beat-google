@@ -1,0 +1,94 @@
+# TODO.md
+
+**Workflow:** one stage at a time, tests first. At each **🛑 gate**, Claude Code writes the
+"Stage N verification report" in `eval/NOTES.md` and stops. The user runs `./mvnw test`
+and the manual checks, then commits, tags `stage-N` and says "continue". Fixes found
+during verification are made inside the stage with a regression test.
+
+Legend: **[T]** test first, **[M]** manual check, **[D]** decision to record in `eval/NOTES.md`
+
+---
+
+## Phase 0 — Setup
+- [ ] Spring Boot project (Maven wrapper, Java 17, Spring Web, Thymeleaf, test starter), package `tw.edu.nccu.beatgoogle`
+- [ ] Add `jsoup`, `opencc4j` (check Simplified → Traditional and Taiwan phrases), `.gitignore` (`cache/`, `.env`, `target/`)
+- [ ] `.env.example` with `SERPAPI_API_KEY`; `application.properties` (title bonus, depth/page limits, delay, budget)
+- [ ] Models in `model/` (PLAN §2.1)
+- [ ] `eval/NOTES.md`, README skeleton
+- [ ] `./mvnw test` passes with a context-loads test
+- [ ] **[M]** User: sign up at serpapi.com (free plan) — needed from Stage 3
+
+### 🛑 Gate 0 — Setup
+
+## Phase 1 — Stage 1: Page Ranking
+- [ ] `dsa.BoyerMooreMatcher` **[T]** (compare with brute force, overlapping matches, Chinese, pattern longer than text)
+- [ ] `dsa.MergeSort` **[T]** (stable, edge cases)
+- [ ] `text.TextNormalizer` **[T]** (full-width, case, `机器学习` → `機器學習`)
+- [ ] `text.QueryParser` **[T]** (`AI 代理`, full-width space/comma, `、`, quotes, weights `ai:2`)
+- [ ] HTML fixtures: English, Traditional, Simplified, Big5, mixed, empty, nav-heavy
+- [ ] `fetch.HtmlParser` **[T]** (title, body without nav/footer/scripts, links, Big5)
+- [ ] `fetch.RobotsRules` **[T]**
+- [ ] `fetch.JsoupPageFetcher` **[T]** with a local test server (timeout, 404, PDF, redirect, size cap, delay)
+- [ ] `fetch.CachedPageFetcher` **[T]** (second run = no requests, refresh)
+- [ ] `rank.WordCounter` **[T]** (English boundaries, `AI代理`, Chinese substring, title/body)
+- [ ] `rank.PageScorer` + `rank.PageRanker` **[T]** (hand-computed scores, errors last, ties)
+- [ ] `GET/POST /api/pages` **[T]** (MockMvc)
+- [ ] **[M]** Run on 10 real URLs (≥ 4 Chinese); check the ranking makes sense
+- [ ] **[D]** Record the title bonus and why
+
+### 🛑 Gate 1 — Page Ranking
+
+## Phase 2 — Stage 2: Site Ranking
+- [ ] `model.WebTree`: post-order `computeScores`, pre-order `print` **[T]** (hand-checked small tree)
+- [ ] `rank.SiteCrawler`: BFS with queue + visited set, same host, depth/page limits **[T]** (fake site with a cycle, duplicates, relative/off-site/PDF links)
+- [ ] Chinese fake site (Chinese paths, Big5 page) **[T]**
+- [ ] `rank.SiteRanker` (merge sort of sites) **[T]**
+- [ ] `GET /api/sites` with JSON tree + printed tree **[T]**
+- [ ] **[M]** Crawl 3 real small sites (≥ 1 Chinese); check a few node counts by hand
+- [ ] **[D]** Record depth/page limits
+
+### 🛑 Gate 2 — Site Ranking
+
+## Phase 3 — Stage 3: Refine Google
+- [ ] **[D]** First: write `eval/queries.json` (~20 queries, zh/en/mixed); frozen from now on
+- [ ] `search.SearchProvider`, `FileSearchProvider` **[T]**
+- [ ] `search.SerpApiProvider` **[T]** (saved JSON responses, error response, missing key, Chinese locale params)
+- [ ] `search.QueryBudget` + search cache **[T]** (cache hits free, monthly limit, demo reserve)
+- [ ] Re-ranking pipeline: hits → small trees → merge sort → original vs new rank **[T]**
+- [ ] `GET /api/search?q=...` **[T]**
+- [ ] **[M]** Fetch and save Google results for the ~20 eval queries; try 5 more (≥ 2 Chinese)
+
+### 🛑 Gate 3 — Refine Google
+
+## Phase 4 — Stage 4: Semantic Analysis
+- [ ] `dsa.MinHeap` + top-k **[T]**
+- [ ] Add `jieba-analysis`; stopword files (zh + en)
+- [ ] `expand.KeywordExpander`: candidate terms, HashMap counts, "≥ 2 of 5 pages" filter, top-5 by heap **[T]** (English + Chinese fixtures)
+- [ ] Weighted re-ranking (originals 1.0, related 0.5) + optional 1 extra search **[T]**
+- [ ] `/api/search?expand=true` **[T]**
+- [ ] **[M]** Try 3 queries (≥ 1 Chinese); check the related terms make sense
+- [ ] **[D]** Record k, m, weights
+
+### 🛑 Gate 4 — Semantic Analysis
+
+## Phase 5 — Stage 5: Publish
+- [ ] Thymeleaf search page: form, results table with rank change, related terms, collapsible trees, remaining searches
+- [ ] Chinese input (full-width comma/space), CJK fonts, phone layout
+- [ ] Limits (keywords, results, timeout) **[T]**
+- [ ] `Dockerfile`; deploy to Render; URL in README
+- [ ] **[M]** Test from a clean browser and a phone with random English and Chinese keywords
+
+### 🛑 Gate 5 — Publish
+
+## Phase 6 — Stage 6: LLM Comparison
+- [ ] Prompt template (en + zh); paste LLM answers into `eval/llm/<model>/<query>.json`
+- [ ] Relevance labels CSV for all unique top-10 URLs (user labels 0/1)
+- [ ] `EvalRunner`: precision@10, overlap, LLM URL validity → `eval/results.csv` **[T]**
+- [ ] Charts (spreadsheet) and the report: method, results, discussion, limitations
+
+### 🛑 Gate 6 — LLM Comparison
+
+## Phase 7 — Polish
+- [ ] README: overview, architecture, DSA map, install, usage, deployment, results
+- [ ] Final test run; no secrets in git history
+- [ ] Demo plan

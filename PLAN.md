@@ -1,0 +1,273 @@
+# PLAN.md — Implementation Specs
+
+Java 17 + Spring Boot. Each stage lists: **goal, design, algorithm, output, acceptance
+criteria**. Percentages are the course grade milestones. Guiding rule: **simple code built
+on the course's data structures**.
+
+---
+
+## 1. DSA map (what the course topics are used for)
+
+| Course topic | Class | Used in |
+|---|---|---|
+| String pattern matching (**Boyer-Moore**, last-occurrence rule) | `dsa.BoyerMooreMatcher` | counting keyword appearances (Stage 1) |
+| Sorting (**merge sort**, stable) | `dsa.MergeSort<T>` | ranking pages and sites (Stages 1–3) |
+| **Trees** + traversals (pre-order, post-order) | `model.WebTree`, `model.WebNode` | site score by post-order; printing by pre-order (Stage 2) |
+| **Queue + BFS** on a graph (links can form cycles) | `rank.SiteCrawler` | building the site tree (Stage 2) |
+| **Hash tables** (`HashMap`, `HashSet`) | everywhere | visited set, keyword counts, term frequencies |
+| **Heap / priority queue** (min-heap, top-k) | `dsa.MinHeap<T>` | picking the top related keywords (Stage 4) |
+| Lists (`ArrayList`) | models | keyword lists, children of a tree node |
+
+The three `dsa` classes are hand-written and fully tested. The tree is the project's own
+class. `java.util` lists, maps, sets and `ArrayDeque` are used as normal.
+
+---
+
+## 2. Shared foundation
+
+### 2.1 Models (`model/`)
+
+```java
+record Keyword(String text, double weight) {}            // text is normalized; weight 1.0 by default
+
+class WebPage {                                          // one fetched page
+    String url;  String finalUrl;  int status;
+    String title;  String body;                          // body = visible text without title, nav, footer, scripts
+    List<String> links;                                  // absolute http(s) links
+    String error;                                        // null if OK
+}
+
+record KeywordCount(int title, int body) { int total(); }
+
+class WebNode {                                          // a node of the site tree
+    WebPage page;  int depth;
+    Map<String, KeywordCount> counts;
+    double ownScore;                                     // this page only
+    double nodeScore;                                    // ownScore + children's nodeScore (post-order)
+    List<WebNode> children;
+}
+
+class WebTree {                                          // one site
+    WebNode root;
+    void computeScores();                                // post-order traversal
+    String print();                                      // pre-order traversal, indented
+    int size();
+}
+
+record RankedPage(int rank, String url, String title, double score,
+                  Map<String, KeywordCount> counts, String error, Integer originalRank) {}
+record RankedSite(int rank, String rootUrl, double score, int pages, WebTree tree,
+                  Integer originalRank) {}
+record SearchHit(int rank, String url, String title, String snippet) {}
+```
+
+### 2.2 Text and Chinese (`text/`)
+
+Traditional Chinese, Simplified Chinese, English and mixed text all work.
+
+1. **Decoding:** Jsoup uses the HTTP `charset`, then `<meta charset>`. Big5 pages decode with
+   Java's `Big5`/`MS950` charsets. A fixture test covers Big5.
+2. **`TextNormalizer.normalize(text)`**, applied to page text **and** keywords the same way:
+   Unicode NFKC (full-width → half-width), lowercase, Simplified → Traditional with
+   `opencc4j` (Taiwan phrases if the library supports it; checked in Phase 0), collapse
+   whitespace. After this, `机器学习` matches `機器學習`.
+3. **`QueryParser.parse(query)`**: split on spaces (including the full-width space) and
+   on `,` `，` `、`; text in `"..."` or `「...」` stays one phrase; duplicates removed.
+   `AI 代理` → `ai`, `代理`.
+4. **Matching (`rank.WordCounter`)** uses `BoyerMooreMatcher` on normalized text. The
+   last-occurrence table is a `HashMap<Character, Integer>` instead of an array, because
+   Chinese characters make the alphabet too large for an array.
+   - Chinese keyword: every occurrence counts (Chinese has no spaces between words).
+   - English keyword: an occurrence counts only if the characters before and after are not
+     English letters or digits, so `ai` is not counted in `said` but is counted in `AI代理`.
+   - Known limitations: `大學` also counts inside `大學生`; no plural handling (`agent` ≠ `agents`).
+5. Everything is UTF-8 (files, JSON, HTML). The web page uses a CJK-capable font stack.
+
+### 2.3 Fetching (`fetch/`)
+
+```java
+interface PageFetcher { WebPage fetch(String url); }    // never throws for network problems
+```
+- `JsoupPageFetcher`: User-Agent `BeatGoogleBot/0.1 (NCCU course project; +<repo URL>)`,
+  10 s timeout, max 2 MB, HTML only (PDF etc. → `error`), follows redirects, 1 s delay per
+  host, obeys `robots.txt` (`RobotsRules`: a small parser for `User-agent: *` /
+  `Disallow:` prefixes; a missing robots.txt allows everything).
+- `CachedPageFetcher` (decorator around any `PageFetcher`): saves each page as a file in
+  `cache/pages/` so a second run makes no network requests; `refresh=true` re-downloads.
+- Parsing (`HtmlParser`, Jsoup): title, visible body text, links. `script`, `style`, `nav`,
+  `footer` are removed from the text; links are taken before removal.
+
+---
+
+## Stage 1 — Page Ranking (30%+)
+
+**Goal:** given keywords (with weights) and URLs, return each URL's rank, score and
+per-keyword counts.
+
+**Algorithm**
+1. Fetch each URL (cached). A failure gives a result with `error` and score 0.
+2. `WordCounter` counts each keyword in the title and in the body with Boyer-Moore.
+3. `PageScorer`: `score = Σ_k weight_k × (3 × titleCount_k + bodyCount_k)` (title
+   bonus 3, configurable in `application.properties`).
+4. Sort with `MergeSort` by score descending; ties by URL; errors last.
+
+**Interface:** `GET /api/pages?keywords=ai agent&urls=URL1,URL2` (or `POST` with JSON)
+returns JSON:
+```json
+[{"rank": 1, "url": "...", "title": "...", "score": 42.0,
+  "counts": {"ai": {"title": 1, "body": 12}, "代理": {"title": 0, "body": 3}}, "error": null}]
+```
+Weights can be given as `keywords=ai:2,agent` (default weight 1).
+
+**Acceptance criteria**
+- [ ] Unit tests: `BoyerMooreMatcher` (agrees with brute force on many cases, overlapping
+      patterns, empty input), `MergeSort` (stable, empty, one element, duplicates),
+      `WordCounter` (boundaries, `AI代理`, `机器学习` vs `機器學習`), `PageScorer`
+      (hand-computed), `QueryParser` (full-width space and comma, `、`, quotes).
+- [ ] A dead link, a PDF, a redirect and an empty page don't crash; they get score 0.
+- [ ] A second run makes no network requests (cache).
+- [ ] Works on 10 real URLs, at least 4 Chinese (including one Simplified).
+
+---
+
+## Stage 2 — Site Ranking (50%+)
+
+**Goal:** rank whole sites, including their sub-pages, and show the tree with counts.
+
+**Algorithm**
+1. **BFS** from the site's root URL with a queue of `(url, depth, parentNode)`; a
+   `HashSet` of visited URLs stops cycles. Follow only links on the same host. Limits:
+   `maxDepth = 2`, `maxPages = 20` per site (configurable).
+2. The first page that links to a URL becomes its parent → a **tree** (`WebTree`).
+3. Score every node with the Stage 1 scorer (`ownScore`).
+4. **Post-order traversal:** `nodeScore = ownScore + Σ children.nodeScore`; the site
+   score is the root's `nodeScore`.
+5. Sort sites with `MergeSort`.
+
+**Interface:** `GET /api/sites?keywords=...&urls=ROOT1,ROOT2` returns the ranking plus each
+tree as JSON; the tree is also printed by a **pre-order traversal**:
+```
+1. example.com  score=42.0  (12 pages)
+   /            ai:3 agent:5
+     /blog      ai:12 agent:9
+       /blog/p1 ai:7 agent:4
+     /about     ai:0 agent:1
+```
+
+**Acceptance criteria**
+- [ ] Tests on a fake site (fake `PageFetcher`) with a cycle, duplicate links, relative
+      links, an off-site link and a PDF link.
+- [ ] Depth and page limits respected; every node has counts.
+- [ ] Post-order score checked by hand on a small tree; pre-order print checked.
+- [ ] A fake Chinese site (Chinese URL paths, Big5 page) works.
+
+---
+
+## Stage 3 — Refine Google's Ranking (70%+)
+
+**Goal:** given only keywords, get Google's top results, then re-rank them.
+
+### 3.1 Search provider
+```java
+interface SearchProvider { List<SearchHit> search(String query, int n); }
+```
+- `SerpApiProvider`: real Google results through SerpApi
+  (`https://serpapi.com/search.json?engine=google&q=...&api_key=...`; Chinese queries add
+  `google_domain=google.com.tw&gl=tw&hl=zh-tw`). Reads `organic_results[]`. Key from the
+  `SERPAPI_API_KEY` environment variable; a missing or invalid key gives a clear message.
+- `FileSearchProvider`: reads saved results (JSON) for tests and replays.
+- Decision: the Google Custom Search API is closed to new customers; SerpApi returns real
+  Google rankings with a free plan (250 searches/month). No scraping of Google.
+
+### 3.2 Quota control (`QueryBudget`)
+- Every search result is saved in `cache/search/<hash>.json`; the same query (after
+  normalization) is never paid for twice.
+- A counter file `cache/budget.json` counts paid calls per month; default limit 240,
+  and the last 60 are reserved for the live demo (only the web UI may use them).
+- One user search = **1 API call** (10 results). Stage 4 adds at most 1 more.
+
+### 3.3 Algorithm
+1. Search → top 10 hits, keep each hit's Google rank.
+2. For each hit, build a small tree: the hit page as root plus up to 5 linked pages on the
+   same host (depth 1). Score with Stage 2 (post-order).
+3. Sort with `MergeSort`; output `originalRank`, `newRank` and the change.
+
+**Acceptance criteria**
+- [ ] `SerpApiProvider` tested with saved JSON responses (no real calls), including an
+      error response and a missing key.
+- [ ] `QueryBudget` tested: cache hits are free, the limit and demo reserve are enforced.
+- [ ] Re-running a query costs zero API calls.
+- [ ] Output shows original vs. new rank; works for an English and a Chinese query.
+
+---
+
+## Stage 4 — Semantic Analysis (80%+)
+
+**Goal:** find related keywords from the top results and use them to improve the ranking.
+
+**Algorithm**
+1. Take the top 5 pages after Stage 3.
+2. Split their text into candidate terms: English words (3+ letters) and Chinese words
+   (segmented with `jieba-analysis`, 2+ characters); drop stopwords
+   (`stopwords_en.txt`, `stopwords_zh.txt`) and the original keywords.
+3. Count with a `HashMap`: how many of the 5 pages contain the term, and how often.
+   Keep terms found in at least 2 of the 5 pages; term score = pages × log(1 + count).
+4. Pick the **top 5 terms with a min-heap** of size 5 (`MinHeap`, O(n log k)).
+5. New keyword list = original keywords (weight 1.0) + related terms (weight 0.5).
+   Re-score the pages already fetched (no extra API call), then optionally search once
+   more with the original keywords + the top 2 related terms (1 API call) and merge.
+
+**Output:** related terms with scores, and the re-ranked list.
+
+**Acceptance criteria**
+- [ ] `MinHeap` tests (top-k matches sorting, ties, k larger than n).
+- [ ] Expansion tests on English and Chinese fixtures where the right related term is
+      known; no stopwords or single characters in the output.
+- [ ] Original keywords are never removed or outweighed.
+- [ ] One search with expansion costs at most 2 API calls.
+
+---
+
+## Stage 5 — Publish (90%+)
+
+- **Web page** (Thymeleaf, `/`): search box, "use related keywords" checkbox, results
+  table (new rank, Google rank, change, score, title, link), related keywords, and a
+  collapsible site tree per result. Works with Chinese input (full-width comma/space).
+  Shows the remaining monthly searches.
+- **REST API:** `/api/pages`, `/api/sites`, `/api/search?q=...&expand=true` (JSON, UTF-8).
+- **Limits:** max 5 keywords, max 10 results, request timeout. The public page offers only
+  keyword search (no user-supplied URLs), so the server cannot be pointed at internal
+  addresses.
+- **Deploy:** `Dockerfile`, deployed to Render (or similar), `SERPAPI_API_KEY` as a secret.
+  Public URL in the README.
+
+**Acceptance criteria**
+- [ ] `MockMvc` tests for each endpoint (with `FileSearchProvider`), including Chinese.
+- [ ] The deployed URL works from a clean browser and a phone.
+- [ ] README has run, deploy and usage instructions.
+
+---
+
+## Stage 6 — Compare with LLMs (100%+)
+
+- **Queries:** about 20 (≈ 8 Traditional Chinese, 8 English, 4 mixed), fixed before tuning,
+  in `eval/queries.json`. Their Google results are fetched once and saved.
+- **Systems:** (1) Google order, (2) our re-ranking, (3) our re-ranking + related keywords,
+  (4) ChatGPT / Gemini / Claude given the same prompt ("top 10 URLs for these keywords",
+  answers pasted in by hand into `eval/llm/`).
+- **Metrics** (small Java class `EvalRunner` → `eval/results.csv`): precision@10 from our
+  own relevance labels (0/1, one CSV), top-10 overlap between systems, how many LLM URLs
+  actually exist (fetch check). Charts can be made in a spreadsheet.
+- **Report:** method, results, discussion (where we win/lose and why), limitations.
+
+---
+
+## Stage gates
+Work strictly stage by stage. At the end of each stage Claude Code writes a verification
+report in `eval/NOTES.md` and **stops**. The user tests, commits, tags `stage-N`, and asks
+to continue. Claude Code never commits, tags or pushes on its own.
+
+## Known limitations (for the report)
+JavaScript-rendered pages show only their static HTML; some sites block crawlers
+(Wikipedia returns HTTP 403 to unregistered bots); substring matching for Chinese
+(`大學` in `大學生`); no plural handling; search quota of 250/month.
