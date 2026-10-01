@@ -21,20 +21,20 @@ Legend: **[T]** test first, **[M]** manual check, **[D]** decision to record in 
 ### 🛑 Gate 0 — Setup
 
 ## Phase 1 — Stage 1: Page Ranking
-- [ ] `dsa.BoyerMooreMatcher` **[T]** (compare with brute force, overlapping matches, Chinese, pattern longer than text)
-- [ ] `dsa.MergeSort` **[T]** (stable, edge cases)
-- [ ] `text.TextNormalizer` **[T]** (full-width, case, `机器学习` → `機器學習`)
-- [ ] `text.QueryParser` **[T]** (`AI 代理`, full-width space/comma, `、`, quotes, weights `ai:2`)
-- [ ] HTML fixtures: English, Traditional, Simplified, Big5, mixed, empty, nav-heavy
-- [ ] `fetch.HtmlParser` **[T]** (title, body without nav/footer/scripts, links, Big5)
-- [ ] `fetch.RobotsRules` **[T]**
-- [ ] `fetch.JsoupPageFetcher` **[T]** with a local test server (timeout, 404, PDF, redirect, size cap, delay)
-- [ ] `fetch.CachedPageFetcher` **[T]** (second run = no requests, refresh)
-- [ ] `rank.WordCounter` **[T]** (English boundaries, `AI代理`, Chinese substring, title/body)
-- [ ] `rank.PageScorer` + `rank.PageRanker` **[T]** (hand-computed scores, errors last, ties)
-- [ ] `GET/POST /api/pages` **[T]** (MockMvc)
-- [ ] **[M]** Run on 10 real URLs (≥ 4 Chinese); check the ranking makes sense
-- [ ] **[D]** Record the title bonus and why
+- [x] `dsa.BoyerMooreMatcher` **[T]** (compare with brute force, overlapping matches, Chinese, pattern longer than text)
+- [x] `dsa.MergeSort` **[T]** (stable, edge cases)
+- [x] `text.TextNormalizer` **[T]** (full-width, case, `机器学习` → `機器學習`)
+- [x] `text.QueryParser` **[T]** (`AI 代理`, full-width space/comma, `、`, quotes, weights `ai:2`)
+- [x] HTML fixtures: English, Traditional, Simplified, Big5, mixed, empty, nav-heavy
+- [x] `fetch.HtmlParser` **[T]** (title, body without nav/footer/scripts, links, Big5)
+- [x] `fetch.RobotsRules` **[T]**
+- [x] `fetch.JsoupPageFetcher` **[T]** with a local test server (timeout, 404, PDF, redirect, size cap, delay)
+- [x] `fetch.CachedPageFetcher` **[T]** (second run = no requests, refresh)
+- [x] `rank.WordCounter` **[T]** (English boundaries, `AI代理`, Chinese substring, title/body)
+- [x] `rank.PageScorer` + `rank.PageRanker` **[T]** (hand-computed scores, errors last, ties)
+- [x] `GET/POST /api/pages` **[T]** (MockMvc)
+- [x] **[M]** Run on 10 real URLs (≥ 4 Chinese); check the ranking makes sense
+- [x] **[D]** Record the title bonus and why
 
 ### 🛑 Gate 1 — Page Ranking
 

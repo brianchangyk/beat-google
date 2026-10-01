@@ -1,0 +1,5 @@
+https://huggingface.co/learn/agents-course/unit1/what-are-agents
+https://aws.amazon.com/what-is/ai-agents/
+https://example.com/
+https://en.wikipedia.org/wiki/Intelligent_agent
+https://no-such-host.beatgoogle.invalid/

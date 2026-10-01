@@ -1,5 +1,6 @@
 package tw.edu.nccu.beatgoogle.model;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import java.util.List;
 
 /**
@@ -28,6 +29,7 @@ public record WebPage(String url, String finalUrl, int status, String title, Str
     }
 
     /** {@code true} if the page was fetched and parsed without an error. */
+    @JsonIgnore
     public boolean isOk() {
         return error == null;
     }

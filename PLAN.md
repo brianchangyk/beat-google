@@ -86,16 +86,26 @@ Traditional Chinese, Simplified Chinese, English and mixed text all work.
 ### 2.3 Fetching (`fetch/`)
 
 ```java
-interface PageFetcher { WebPage fetch(String url); }    // never throws for network problems
+interface PageFetcher { WebPage fetch(String url, FetchOptions options); }   // never throws for network problems
+record FetchOptions(String acceptLanguage, boolean refresh) {}
 ```
+- `Accept-Language` follows the query: all-English keywords ask for `en` first, Chinese or
+  mixed keywords for `zh-TW` first (some sites, e.g. aws.amazon.com, serve a different
+  language at the same URL). The cache keeps each language version separately.
 - `JsoupPageFetcher`: User-Agent `BeatGoogleBot/0.1 (NCCU course project; +<repo URL>)`,
   10 s timeout, max 2 MB, HTML only (PDF etc. → `error`), follows redirects, 1 s delay per
-  host, obeys `robots.txt` (`RobotsRules`: a small parser for `User-agent: *` /
-  `Disallow:` prefixes; a missing robots.txt allows everything).
-- `CachedPageFetcher` (decorator around any `PageFetcher`): saves each page as a file in
+  host (requests to different hosts run in parallel), obeys `robots.txt` (`RobotsRules`:
+  `User-agent` / `Disallow` / `Allow` prefixes, longest match wins; 2xx = its rules,
+  4xx = allow all, 5xx = block all, network error = report it and retry next time).
+- `CachedPageFetcher` (decorator around any `PageFetcher`): saves each page as a JSON file in
   `cache/pages/` so a second run makes no network requests; `refresh=true` re-downloads.
+  Definite answers are cached (also HTTP 404/403, non-HTML, robots block); network errors
+  (timeouts, refused connections) are not, because they are often temporary.
 - Parsing (`HtmlParser`, Jsoup): title, visible body text, links. `script`, `style`, `nav`,
-  `footer` are removed from the text; links are taken before removal.
+  `footer` are removed from the text; links are taken before removal. Charset: HTTP header,
+  then `<meta>`; `big5` is decoded as `MS950`, `gb2312`/`gbk` as `GB18030` (supersets).
+- `UrlNormalizer`: lowercase scheme/host, punycode for Chinese domains, no default port or
+  `#fragment`, non-ASCII percent-encoded, so encoded and decoded Chinese URLs are equal.
 
 ---
 
@@ -111,13 +121,16 @@ per-keyword counts.
    bonus 3, configurable in `application.properties`).
 4. Sort with `MergeSort` by score descending; ties by URL; errors last.
 
-**Interface:** `GET /api/pages?keywords=ai agent&urls=URL1,URL2` (or `POST` with JSON)
-returns JSON:
+**Interface:** `GET /api/pages?keywords=ai agent&urls=URL1,URL2&refresh=false`, or
+`POST /api/pages` with `{"keywords": "...", "urls": [...], "refresh": false}` (max 20 URLs;
+bad input gives `400 {"error": "..."}`). Returns JSON:
 ```json
-[{"rank": 1, "url": "...", "title": "...", "score": 42.0,
-  "counts": {"ai": {"title": 1, "body": 12}, "代理": {"title": 0, "body": 3}}, "error": null}]
+{"keywords": [{"text": "機器學習", "weight": 1.0}, {"text": "代理", "weight": 1.0}],
+ "results": [{"rank": 1, "url": "...", "title": "...", "score": 153.0,
+              "counts": {"機器學習": {"title": 0, "body": 3}, "代理": {"title": 2, "body": 144}},
+              "error": null, "originalRank": null}]}
 ```
-Weights can be given as `keywords=ai:2,agent` (default weight 1).
+Weights can be given as `ai:2 agent` (default weight 1; `：` works too).
 
 **Acceptance criteria**
 - [ ] Unit tests: `BoyerMooreMatcher` (agrees with brute force on many cases, overlapping
