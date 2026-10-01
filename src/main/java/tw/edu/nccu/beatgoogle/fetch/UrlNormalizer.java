@@ -3,14 +3,16 @@ package tw.edu.nccu.beatgoogle.fetch;
 import java.net.IDN;
 import java.nio.charset.StandardCharsets;
 import java.util.Locale;
+import java.util.StringJoiner;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
  * Puts http(s) URLs into one canonical form, so the same page is fetched, cached and
  * counted once: lowercase scheme and host, Chinese domain names as punycode, no default
- * port, no {@code #fragment}, {@code /} for an empty path, and non-ASCII characters
- * percent-encoded (so {@code /機器} and {@code /%E6%A9%9F%E5%99%A8} are the same URL).
+ * port, no {@code #fragment}, {@code /} for an empty path, no tracking parameters
+ * ({@code utm_*}, {@code fbclid}, {@code gclid}), and non-ASCII characters percent-encoded
+ * (so {@code /機器} and {@code /%E6%A9%9F%E5%99%A8} are the same URL).
  */
 public final class UrlNormalizer {
 
@@ -51,7 +53,8 @@ public final class UrlNormalizer {
                 || (scheme.equals("http") && port.equals("80"))
                 || (scheme.equals("https") && port.equals("443"));
         String path = encode(m.group(3));
-        String query = m.group(4) == null || m.group(4).isEmpty() ? "" : "?" + encode(m.group(4));
+        String kept = withoutTracking(m.group(4));
+        String query = kept.isEmpty() ? "" : "?" + encode(kept);
         return scheme + "://" + host + (defaultPort ? "" : ":" + port)
                 + (path.isEmpty() ? "/" : path) + query;
     }
@@ -66,6 +69,21 @@ public final class UrlNormalizer {
         String authority = rest.substring(0, rest.indexOf('/'));
         int colon = authority.lastIndexOf(':');
         return colon > 0 && !authority.endsWith("]") ? authority.substring(0, colon) : authority;
+    }
+
+    /** The query without {@code utm_*}, {@code fbclid} and {@code gclid} parameters; other parameters keep their order. */
+    private static String withoutTracking(String query) {
+        if (query == null || query.isEmpty()) {
+            return "";
+        }
+        StringJoiner kept = new StringJoiner("&");
+        for (String pair : query.split("&")) {
+            String name = pair.split("=", 2)[0].toLowerCase(Locale.ROOT);
+            if (!pair.isEmpty() && !name.startsWith("utm_") && !name.equals("fbclid") && !name.equals("gclid")) {
+                kept.add(pair);
+            }
+        }
+        return kept.toString();
     }
 
     /** Percent-encodes non-ASCII and unsafe characters and uppercases existing escapes. */

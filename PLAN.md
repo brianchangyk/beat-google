@@ -13,12 +13,12 @@ on the course's data structures**.
 | String pattern matching (**Boyer-Moore**, last-occurrence rule) | `dsa.BoyerMooreMatcher` | counting keyword appearances (Stage 1) |
 | Sorting (**merge sort**, stable) | `dsa.MergeSort<T>` | ranking pages and sites (Stages 1–3) |
 | **Trees** + traversals (pre-order, post-order) | `model.WebTree`, `model.WebNode` | site score by post-order; printing by pre-order (Stage 2) |
-| **Queue + BFS** on a graph (links can form cycles) | `rank.SiteCrawler` | building the site tree (Stage 2) |
+| **Graph search** (links can form cycles): **best-first search** with a priority queue; BFS order on ties | `rank.SiteCrawler` | building the site tree (Stage 2) |
 | **Hash tables** (`HashMap`, `HashSet`) | everywhere | visited set, keyword counts, term frequencies |
-| **Heap / priority queue** (min-heap, top-k) | `dsa.MinHeap<T>` | picking the top related keywords (Stage 4) |
+| **Heap / priority queue** (array-based binary min-heap; reversed comparator = max-heap) | `dsa.MinHeap<T>` | the crawler's frontier: most promising link first (Stage 2); top-k related keywords (Stage 4) |
 | Lists (`ArrayList`) | models | keyword lists, children of a tree node |
 
-The three `dsa` classes are hand-written and fully tested. The tree is the project's own
+The `dsa` classes (Boyer-Moore, merge sort, min-heap) are hand-written and fully tested. The tree is the project's own
 class. `java.util` lists, maps, sets and `ArrayDeque` are used as normal.
 
 ---
@@ -33,9 +33,11 @@ record Keyword(String text, double weight) {}            // text is normalized; 
 class WebPage {                                          // one fetched page
     String url;  String finalUrl;  int status;
     String title;  String body;                          // body = visible text without title, nav, footer, scripts
-    List<String> links;                                  // absolute http(s) links
+    List<Link> links;                                    // absolute http(s) links with their text
     String error;                                        // null if OK
 }
+
+record Link(String url, String text) {}                 // text = visible link text
 
 record KeywordCount(int title, int body) { int total(); }
 
@@ -44,12 +46,14 @@ class WebNode {                                          // a node of the site t
     Map<String, KeywordCount> counts;
     double ownScore;                                     // this page only
     double nodeScore;                                    // ownScore + children's nodeScore (post-order)
+    double bestScore;                                    // highest ownScore in this subtree (post-order)
     List<WebNode> children;
 }
 
 class WebTree {                                          // one site
     WebNode root;
-    void computeScores();                                // post-order traversal
+    double computeScores();                              // post-order traversal: nodeScore and bestScore
+    double siteScore(SiteScoreMode mode, double otherPagesWeight);   // BEST or SUM
     String print();                                      // pre-order traversal, indented
     int size();
 }
@@ -93,8 +97,8 @@ record FetchOptions(String acceptLanguage, boolean refresh) {}
   mixed keywords for `zh-TW` first (some sites, e.g. aws.amazon.com, serve a different
   language at the same URL). The cache keeps each language version separately.
 - `JsoupPageFetcher`: User-Agent `BeatGoogleBot/0.1 (NCCU course project; +<repo URL>)`,
-  10 s timeout, max 2 MB, HTML only (PDF etc. → `error`), follows redirects, 1 s delay per
-  host (requests to different hosts run in parallel), obeys `robots.txt` (`RobotsRules`:
+  10 s timeout, max 2 MB, HTML only (PDF etc. → `error`), follows redirects, 0.5 s delay per
+  host ("politeness": don't overload a site; configurable, `beatgoogle.crawl.delay-millis`) (requests to different hosts run in parallel), obeys `robots.txt` (`RobotsRules`:
   `User-agent` / `Disallow` / `Allow` prefixes, longest match wins; 2xx = its rules,
   4xx = allow all, 5xx = block all, network error = report it and retry next time).
 - `CachedPageFetcher` (decorator around any `PageFetcher`): saves each page as a JSON file in
@@ -105,7 +109,8 @@ record FetchOptions(String acceptLanguage, boolean refresh) {}
   `footer` are removed from the text; links are taken before removal. Charset: HTTP header,
   then `<meta>`; `big5` is decoded as `MS950`, `gb2312`/`gbk` as `GB18030` (supersets).
 - `UrlNormalizer`: lowercase scheme/host, punycode for Chinese domains, no default port or
-  `#fragment`, non-ASCII percent-encoded, so encoded and decoded Chinese URLs are equal.
+  `#fragment`, no `utm_*`/`fbclid`/`gclid`, non-ASCII percent-encoded, so encoded and decoded
+  Chinese URLs are equal.
 
 ---
 
@@ -148,31 +153,49 @@ Weights can be given as `ai:2 agent` (default weight 1; `：` works too).
 **Goal:** rank whole sites, including their sub-pages, and show the tree with counts.
 
 **Algorithm**
-1. **BFS** from the site's root URL with a queue of `(url, depth, parentNode)`; a
-   `HashSet` of visited URLs stops cycles. Follow only links on the same host. Limits:
-   `maxDepth = 2`, `maxPages = 20` per site (configurable).
-2. The first page that links to a URL becomes its parent → a **tree** (`WebTree`).
-3. Score every node with the Stage 1 scorer (`ownScore`).
-4. **Post-order traversal:** `nodeScore = ownScore + Σ children.nodeScore`; the site
-   score is the root's `nodeScore`.
-5. Sort sites with `MergeSort`.
+1. **Best-first search** from the site's start URL. Discovered links wait in a **priority
+   queue** (`MinHeap` with a "most promising first" comparator). A link's priority is guessed
+   before fetching it (`LinkPriority`):
+   `priority = Σ weight × (2 × keyword hits in the link text + keyword hits in the URL path)`.
+   Equal priorities come out in the order they were found, so with no keyword hits the crawl
+   is a plain BFS. A `HashSet` of visited URLs stops cycles; each URL is queued once.
+2. Follow only links on the same host (`www.` ignored) that don't end in a non-HTML extension
+   (`.pdf`, `.jpg`, ...). Limits: `maxDepth = 2`, at most `maxPages = 20` pages fetched per
+   site (configurable). Because the budget goes to the most promising links, the crawl can
+   reach depth 2 on big sites instead of filling depth 1 with menu pages.
+3. The page that first linked to a URL becomes its parent → a **tree** (`WebTree`). A second
+   `HashSet` holds each page's content (title + text): a page with the same content as one
+   already in the tree (e.g. the same page with another tracking parameter) is skipped.
+4. Score every node with the Stage 1 scorer (`ownScore`).
+5. **Post-order traversal:** `nodeScore = ownScore + Σ children.nodeScore` (all pages) and
+   `bestScore = max(ownScore, children.bestScore)` (best page). Site score
+   (`beatgoogle.score.site-mode`):
+   - `best` (default): `best page + 0.1 × (all pages − best page)`. One excellent page beats
+     many so-so pages; the other pages break ties. Example: site A = one page of 100,
+     site B = 20 pages of 6: A = 100, B = 6 + 0.1 × 114 = 17.4 → A wins.
+   - `sum`: all pages added up (B = 120 would win).
+6. Sort sites with `MergeSort`.
 
-**Interface:** `GET /api/sites?keywords=...&urls=ROOT1,ROOT2` returns the ranking plus each
-tree as JSON; the tree is also printed by a **pre-order traversal**:
+**Interface:** `GET /api/sites?keywords=...&urls=ROOT1,ROOT2&siteScore=best|sum&refresh=false`
+(max 10 sites; `siteScore` defaults to the setting) returns `{keywords, siteScore, results:
+[{rank, rootUrl, score, bestPageScore, totalScore, pages, printedTree, tree}]}`, where
+`tree` is the nested JSON tree (`url, title, depth, counts, ownScore, nodeScore, error,
+children`) and `printedTree` is the **pre-order** text form (keyword totals = title + body):
 ```
-1. example.com  score=42.0  (12 pages)
-   /            ai:3 agent:5
-     /blog      ai:12 agent:9
-       /blog/p1 ai:7 agent:4
-     /about     ai:0 agent:1
+https://a.tw/  ai:2 代理:0  (own 2.0, total 6.0)
+  /a  ai:3 代理:0  (own 3.0, total 4.0)
+    /a/1  ai:1 代理:0  (own 1.0, total 1.0)
+  /b  ai:0 代理:0  (own 0.0, total 0.0)
 ```
 
 **Acceptance criteria**
-- [ ] Tests on a fake site (fake `PageFetcher`) with a cycle, duplicate links, relative
+- [x] Tests on a fake site (fake `PageFetcher`) with a cycle, duplicate links, relative
       links, an off-site link and a PDF link.
-- [ ] Depth and page limits respected; every node has counts.
-- [ ] Post-order score checked by hand on a small tree; pre-order print checked.
-- [ ] A fake Chinese site (Chinese URL paths, Big5 page) works.
+- [x] Depth and page limits respected; every node has counts.
+- [x] Post-order scores (sum and best) checked by hand on a small tree; pre-order print checked.
+- [x] Best-first: with a small budget the most promising links are fetched, also deeper ones.
+- [x] `best` mode lets one excellent page beat many so-so pages; `sum` does the opposite.
+- [x] A fake Chinese site (Chinese URL paths, Big5 page) works.
 
 ---
 
@@ -225,7 +248,7 @@ interface SearchProvider { List<SearchHit> search(String query, int n); }
    (`stopwords_en.txt`, `stopwords_zh.txt`) and the original keywords.
 3. Count with a `HashMap`: how many of the 5 pages contain the term, and how often.
    Keep terms found in at least 2 of the 5 pages; term score = pages × log(1 + count).
-4. Pick the **top 5 terms with a min-heap** of size 5 (`MinHeap`, O(n log k)).
+4. Pick the **top 5 terms with a min-heap** of size 5 (`MinHeap` from Stage 2, O(n log k)).
 5. New keyword list = original keywords (weight 1.0) + related terms (weight 0.5).
    Re-score the pages already fetched (no extra API call), then optionally search once
    more with the original keywords + the top 2 related terms (1 API call) and merge.
@@ -233,7 +256,7 @@ interface SearchProvider { List<SearchHit> search(String query, int n); }
 **Output:** related terms with scores, and the re-ranked list.
 
 **Acceptance criteria**
-- [ ] `MinHeap` tests (top-k matches sorting, ties, k larger than n).
+- [ ] Top-k tests (matches sorting, ties, k larger than n), using `MinHeap` from Stage 2.
 - [ ] Expansion tests on English and Chinese fixtures where the right related term is
       known; no stopwords or single characters in the output.
 - [ ] Original keywords are never removed or outweighed.

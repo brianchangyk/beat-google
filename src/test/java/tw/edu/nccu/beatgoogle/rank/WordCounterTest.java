@@ -49,6 +49,13 @@ class WordCounterTest {
     }
 
     @Test
+    void occurrencesInAnyText() {
+        assertThat(counter.occurrences("/tw/ai/build-ai-agents/", "ai")).isEqualTo(2);
+        assertThat(counter.occurrences("机器学习入门", "機器學習")).isEqualTo(1);
+        assertThat(counter.occurrences("", "ai")).isZero();
+    }
+
+    @Test
     void englishFixtureTitleAndBody() {
         Map<String, KeywordCount> counts = count("en_normal.html", "ai agent");
         assertThat(counts.get("ai")).isEqualTo(new KeywordCount(1, 4));

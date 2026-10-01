@@ -50,18 +50,8 @@ public class PageRankController {
     }
 
     private PageRankResponse rank(String query, List<String> urls, boolean refresh) {
-        List<Keyword> keywords = parser.parse(query);
-        if (keywords.isEmpty()) {
-            throw new IllegalArgumentException("no keywords given");
-        }
-        List<String> cleaned = urls == null ? List.of()
-                : urls.stream().map(String::strip).filter(u -> !u.isEmpty()).toList();
-        if (cleaned.isEmpty()) {
-            throw new IllegalArgumentException("no URLs given");
-        }
-        if (cleaned.size() > MAX_URLS) {
-            throw new IllegalArgumentException("at most " + MAX_URLS + " URLs per request");
-        }
+        List<Keyword> keywords = RequestInputs.keywords(parser, query);
+        List<String> cleaned = RequestInputs.urls(urls, MAX_URLS, "URLs");
         return new PageRankResponse(keywords, ranker.rank(keywords, cleaned, refresh));
     }
 }

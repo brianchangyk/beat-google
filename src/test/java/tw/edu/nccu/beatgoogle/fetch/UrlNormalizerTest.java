@@ -26,6 +26,13 @@ class UrlNormalizerTest {
     }
 
     @Test
+    void commonTrackingParametersAreDropped() {
+        assertThat(UrlNormalizer.normalize("https://example.com/p?b=2&utm_source=x&a=1&fbclid=abc&UTM_Medium=y&gclid=z"))
+                .isEqualTo("https://example.com/p?b=2&a=1");
+        assertThat(UrlNormalizer.normalize("https://example.com/?utm_source=x")).isEqualTo("https://example.com/");
+    }
+
+    @Test
     void chinesePathEncodedAndDecodedFormsAreEqual() {
         String expected = "https://zh.wikipedia.org/wiki/%E6%A9%9F%E5%99%A8%E5%AD%B8%E7%BF%92";
         assertThat(UrlNormalizer.normalize("https://zh.wikipedia.org/wiki/機器學習")).isEqualTo(expected);

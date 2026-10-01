@@ -17,7 +17,9 @@ class BeatGooglePropertiesTest {
         assertThat(properties.score().titleBonus()).isEqualTo(3.0);
         assertThat(properties.crawl().maxDepth()).isEqualTo(2);
         assertThat(properties.crawl().maxPages()).isEqualTo(20);
-        assertThat(properties.crawl().delayMillis()).isEqualTo(1000);
+        assertThat(properties.crawl().delayMillis()).isEqualTo(500);
+        assertThat(properties.score().siteMode()).isEqualTo(tw.edu.nccu.beatgoogle.model.SiteScoreMode.BEST);
+        assertThat(properties.score().otherPagesWeight()).isEqualTo(0.1);
         assertThat(properties.crawl().timeoutMillis()).isEqualTo(10_000);
         assertThat(properties.crawl().maxBytes()).isEqualTo(2_000_000);
         assertThat(properties.crawl().respectRobots()).isTrue();

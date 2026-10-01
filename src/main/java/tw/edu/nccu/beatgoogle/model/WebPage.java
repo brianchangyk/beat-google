@@ -11,11 +11,11 @@ import java.util.List;
  * @param status   the HTTP status, or 0 if no response was received
  * @param title    the page title
  * @param body     visible text without the title, navigation, footer and scripts
- * @param links    absolute http(s) links found on the page
+ * @param links    links found on the page (absolute http(s) URL + link text)
  * @param error    why the page could not be used, or {@code null} if it is fine
  */
 public record WebPage(String url, String finalUrl, int status, String title, String body,
-        List<String> links, String error) {
+        List<Link> links, String error) {
 
     public WebPage {
         title = title == null ? "" : title;

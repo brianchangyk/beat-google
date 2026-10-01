@@ -56,7 +56,7 @@ curl "http://localhost:8080/api/pages?keywords=ai%20agent&urls=https://example.c
 2. **Tests first.** For each class: write the JUnit test (and fixtures) first, then the
    code, then run `./mvnw test` and fix every failure before reporting.
 3. **Course DSA are hand-written.** The structures in `PLAN.md` §1 (Boyer-Moore matching, merge
-   sort, min-heap, the web tree and its traversals, BFS with a queue) are implemented in
+   sort, min-heap, the web tree and its traversals, best-first/BFS crawl) are implemented in
    the project, not replaced by library calls (`Collections.sort`, `PriorityQueue`,
    `String.indexOf` for keyword counting). Ordinary `ArrayList`, `HashMap`, `HashSet`,
    `ArrayDeque` from `java.util` are fine. Each hand-written structure has its own tests.
@@ -66,7 +66,7 @@ curl "http://localhost:8080/api/pages?keywords=ai%20agent&urls=https://example.c
 5. **Tests run offline.** Use files in `src/test/resources/fixtures/` and fake
    implementations; a local `com.sun.net.httpserver.HttpServer` is allowed for fetcher
    tests. Never call a real site or the real search API in a test.
-6. **Be a polite crawler:** obey robots.txt, send a clear User-Agent, wait 1 s between
+6. **Be a polite crawler:** obey robots.txt, send a clear User-Agent, wait 0.5 s between
    requests to the same host, use timeouts, cap page size, depth and page count.
 7. **Never scrape or browser-automate Google.** Search goes through `SearchProvider`:
    `SerpApiProvider` (real Google results; key in env var `SERPAPI_API_KEY`) and

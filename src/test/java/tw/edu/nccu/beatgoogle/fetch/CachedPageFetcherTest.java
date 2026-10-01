@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import tw.edu.nccu.beatgoogle.model.Link;
 import tw.edu.nccu.beatgoogle.model.WebPage;
 import tw.edu.nccu.beatgoogle.support.FakePageFetcher;
 
@@ -22,7 +23,7 @@ class CachedPageFetcherTest {
     Path dir;
 
     private final WebPage page = new WebPage(URL, URL, 200, "機器學習", "AI 代理 內文",
-            List.of("https://example.tw/a"), null);
+            List.of(new Link("https://example.tw/a", "連結")), null);
 
     @Test
     void secondFetchComesFromTheCacheEvenInANewInstance() {

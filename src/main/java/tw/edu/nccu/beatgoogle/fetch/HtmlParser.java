@@ -5,17 +5,18 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
-import java.util.LinkedHashSet;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
 import org.springframework.stereotype.Component;
+import tw.edu.nccu.beatgoogle.model.Link;
 import tw.edu.nccu.beatgoogle.model.WebPage;
 
 /**
@@ -46,7 +47,7 @@ public class HtmlParser {
         } catch (IOException e) {
             throw new UncheckedIOException(e); // reading from a byte array does not fail
         }
-        List<String> links = links(doc, base);
+        List<Link> links = links(doc, base);
         doc.select(NOT_TEXT).remove();
         Element bodyElement = doc.body();
         String text = bodyElement == null ? "" : bodyElement.text();
@@ -80,15 +81,24 @@ public class HtmlParser {
         }
     }
 
-    private static List<String> links(Document doc, String base) {
+    /**
+     * Absolute, normalized http(s) links with their text, without duplicates or self-links.
+     * A duplicate keeps the first non-empty text (e.g. an image link followed by a text link).
+     */
+    private static List<Link> links(Document doc, String base) {
         String self = UrlNormalizer.normalize(base);
-        Set<String> links = new LinkedHashSet<>();
+        Map<String, String> links = new LinkedHashMap<>(); // url -> text
         for (Element a : doc.select("a[href]")) {
             String url = UrlNormalizer.normalize(a.absUrl("href"));
             if (url != null && !url.equals(self)) {
-                links.add(url);
+                String text = a.text();
+                if (links.getOrDefault(url, "").isEmpty()) {
+                    links.put(url, text);
+                }
             }
         }
-        return List.copyOf(links);
+        List<Link> out = new ArrayList<>();
+        links.forEach((url, text) -> out.add(new Link(url, text)));
+        return out;
     }
 }

@@ -2,6 +2,7 @@ package tw.edu.nccu.beatgoogle.model;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -14,6 +15,7 @@ public class WebNode {
     private Map<String, KeywordCount> counts = Map.of();
     private double ownScore;
     private double nodeScore;
+    private double bestScore;
 
     /** Creates a node for {@code page} at {@code depth} (the root has depth 0). */
     public WebNode(WebPage page, int depth) {
@@ -48,8 +50,9 @@ public class WebNode {
         return counts;
     }
 
+    /** Sets the counts; the keyword order is kept (for printing). */
     public void setCounts(Map<String, KeywordCount> counts) {
-        this.counts = Map.copyOf(counts);
+        this.counts = Collections.unmodifiableMap(new LinkedHashMap<>(counts));
     }
 
     /** Score of this page alone. */
@@ -68,5 +71,14 @@ public class WebNode {
 
     public void setNodeScore(double nodeScore) {
         this.nodeScore = nodeScore;
+    }
+
+    /** Highest own score of any page in this subtree (computed by a post-order traversal). */
+    public double getBestScore() {
+        return bestScore;
+    }
+
+    public void setBestScore(double bestScore) {
+        this.bestScore = bestScore;
     }
 }

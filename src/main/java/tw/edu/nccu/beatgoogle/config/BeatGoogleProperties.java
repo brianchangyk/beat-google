@@ -13,8 +13,13 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 @ConfigurationProperties("beatgoogle")
 public record BeatGoogleProperties(String cacheDir, Score score, Crawl crawl, Search search) {
 
-    /** @param titleBonus how much more a title appearance counts than a body appearance */
-    public record Score(double titleBonus) {
+    /**
+     * @param titleBonus       how much more a title appearance counts than a body appearance
+     * @param siteMode         how page scores are combined into a site score (BEST or SUM)
+     * @param otherPagesWeight in BEST mode, the share of the other pages' scores that is added
+     */
+    public record Score(double titleBonus, tw.edu.nccu.beatgoogle.model.SiteScoreMode siteMode,
+            double otherPagesWeight) {
     }
 
     /**

@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.nio.charset.Charset;
 import org.junit.jupiter.api.Test;
+import tw.edu.nccu.beatgoogle.model.Link;
 import tw.edu.nccu.beatgoogle.model.WebPage;
 import tw.edu.nccu.beatgoogle.support.Fixtures;
 
@@ -29,7 +30,8 @@ class HtmlParserTest {
     @Test
     void linksIncludeNavigationLinks() {
         WebPage page = parse("en_normal.html", "https://example.com/page");
-        assertThat(page.links()).containsExactly("https://example.com/", "https://example.com/blog");
+        assertThat(page.links()).containsExactly(
+                new Link("https://example.com/", "Home"), new Link("https://example.com/blog", "AI agent blog"));
     }
 
     @Test
@@ -65,17 +67,25 @@ class HtmlParserTest {
     void linksWithChinesePathsAreAbsoluteAndNormalized() {
         WebPage page = parse("zh_links.html", "https://example.tw/課程/index.html");
         assertThat(page.links()).containsExactly(
-                UrlNormalizer.normalize("https://example.tw/關於我們"),
-                UrlNormalizer.normalize("https://example.tw/課程/資料結構.html"),
-                "https://zh.wikipedia.org/wiki/%E6%A9%9F%E5%99%A8%E5%AD%B8%E7%BF%92");
-        // mailto, javascript, the page itself (#top) and the duplicate (#part2) are removed
+                new Link(UrlNormalizer.normalize("https://example.tw/關於我們"), "關於"),
+                new Link(UrlNormalizer.normalize("https://example.tw/課程/資料結構.html"), "資料結構"),
+                new Link("https://zh.wikipedia.org/wiki/%E6%A9%9F%E5%99%A8%E5%AD%B8%E7%BF%92", "維基"));
+        // mailto, javascript, the page itself (#top) and the duplicate (#part2) are removed;
+        // the duplicate keeps the first link's text
     }
 
     @Test
     void finalUrlIsTheBaseForLinks() {
         WebPage page = parser.parse("https://old.example.com/", "https://new.example.com/dir/", 200,
                 "<a href=\"next.html\">n</a>".getBytes(), "text/html");
-        assertThat(page.links()).containsExactly("https://new.example.com/dir/next.html");
+        assertThat(page.links()).extracting(Link::url).containsExactly("https://new.example.com/dir/next.html");
+    }
+
+    @Test
+    void emptyLinkTextIsFilledFromALaterLinkToTheSameUrl() {
+        WebPage page = parser.parse("https://a.tw/", "https://a.tw/", 200,
+                "<a href=\"/ai\"><img src=\"x.png\"></a> <a href=\"/ai\">AI 代理</a>".getBytes(), "text/html");
+        assertThat(page.links()).containsExactly(new Link("https://a.tw/ai", "AI 代理"));
     }
 
     @Test

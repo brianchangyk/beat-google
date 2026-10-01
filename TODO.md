@@ -39,13 +39,18 @@ Legend: **[T]** test first, **[M]** manual check, **[D]** decision to record in 
 ### 🛑 Gate 1 — Page Ranking
 
 ## Phase 2 — Stage 2: Site Ranking
-- [ ] `model.WebTree`: post-order `computeScores`, pre-order `print` **[T]** (hand-checked small tree)
-- [ ] `rank.SiteCrawler`: BFS with queue + visited set, same host, depth/page limits **[T]** (fake site with a cycle, duplicates, relative/off-site/PDF links)
-- [ ] Chinese fake site (Chinese paths, Big5 page) **[T]**
-- [ ] `rank.SiteRanker` (merge sort of sites) **[T]**
-- [ ] `GET /api/sites` with JSON tree + printed tree **[T]**
-- [ ] **[M]** Crawl 3 real small sites (≥ 1 Chinese); check a few node counts by hand
-- [ ] **[D]** Record depth/page limits
+- [x] `model.WebTree`: post-order `computeScores`, pre-order `print` **[T]** (hand-checked small tree)
+- [x] `rank.SiteCrawler`: BFS with queue + visited set, same host, depth/page limits **[T]** (fake site with a cycle, duplicates, relative/off-site/PDF links)
+- [x] `dsa.MinHeap` **[T]** (random inputs vs sorting, max-heap via reversed comparator)
+- [x] Link text kept on pages (`model.Link`); `rank.LinkPriority` (2 × hits in link text + hits in URL) **[T]**
+- [x] Best-first crawling: frontier is a `MinHeap`, most promising link first, BFS order on ties **[T]**
+- [x] Site score modes: `best` (best page + 0.1 × rest, default) and `sum`; `siteScore` API parameter **[T]**
+- [x] Politeness delay 1 s → 0.5 s (`beatgoogle.crawl.delay-millis`)
+- [x] Chinese fake site (Chinese paths, Big5 page) **[T]**
+- [x] `rank.SiteRanker` (merge sort of sites) **[T]**
+- [x] `GET /api/sites` with JSON tree + printed tree **[T]**
+- [x] **[M]** Crawl 3 real small sites (≥ 1 Chinese); check a few node counts by hand
+- [x] **[D]** Record depth/page limits, delay, link priority formula, site score mode
 
 ### 🛑 Gate 2 — Site Ranking
 
@@ -61,7 +66,7 @@ Legend: **[T]** test first, **[M]** manual check, **[D]** decision to record in 
 ### 🛑 Gate 3 — Refine Google
 
 ## Phase 4 — Stage 4: Semantic Analysis
-- [ ] `dsa.MinHeap` + top-k **[T]**
+- [ ] Top-k with `dsa.MinHeap` (built in Stage 2) **[T]**
 - [ ] Add `jieba-analysis`; stopword files (zh + en)
 - [ ] `expand.KeywordExpander`: candidate terms, HashMap counts, "≥ 2 of 5 pages" filter, top-5 by heap **[T]** (English + Chinese fixtures)
 - [ ] Weighted re-ranking (originals 1.0, related 0.5) + optional 1 extra search **[T]**

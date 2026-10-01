@@ -43,6 +43,12 @@ public class WordCounter {
         return counts;
     }
 
+    /** How often {@code keyword} appears in any text (both are normalized first). */
+    public int occurrences(String text, String keyword) {
+        String pattern = normalizer.normalize(keyword);
+        return pattern.isEmpty() ? 0 : countIn(normalizer.normalize(text), new BoyerMooreMatcher(pattern));
+    }
+
     /** Non-overlapping matches in {@code text} that pass the English word-boundary check. */
     static int countIn(String text, BoyerMooreMatcher matcher) {
         String pattern = matcher.pattern();

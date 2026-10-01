@@ -22,18 +22,23 @@ class WebPageTest {
     @Test
     void okPage() {
         WebPage page = new WebPage("https://a.tw/", "https://a.tw/", 200, "標題", "內文",
-                List.of("https://a.tw/b"), null);
+                List.of(new Link("https://a.tw/b", "b")), null);
         assertThat(page.isOk()).isTrue();
     }
 
     @Test
     void linksAreCopiedAndUnmodifiable() {
-        List<String> links = new ArrayList<>(List.of("https://a.tw/b"));
+        List<Link> links = new ArrayList<>(List.of(new Link("https://a.tw/b", "b")));
         WebPage page = new WebPage("https://a.tw/", null, 200, "", "", links, null);
-        links.add("https://a.tw/c");
-        assertThat(page.links()).containsExactly("https://a.tw/b");
-        assertThatThrownBy(() -> page.links().add("x"))
+        links.add(new Link("https://a.tw/c", "c"));
+        assertThat(page.links()).containsExactly(new Link("https://a.tw/b", "b"));
+        assertThatThrownBy(() -> page.links().add(new Link("x", "")))
                 .isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void linkTextIsNeverNull() {
+        assertThat(new Link("https://a.tw/", null).text()).isEmpty();
     }
 
     @Test

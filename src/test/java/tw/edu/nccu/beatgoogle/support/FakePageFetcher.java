@@ -21,6 +21,19 @@ public class FakePageFetcher implements PageFetcher {
         return this;
     }
 
+    /** Serves {@code html} at {@code url}, parsed like a real page (relative links resolved). */
+    public FakePageFetcher html(String url, String html) {
+        pages.put(url, new tw.edu.nccu.beatgoogle.fetch.HtmlParser()
+                .parse(url, url, 200, html.getBytes(java.nio.charset.StandardCharsets.UTF_8), "text/html"));
+        return this;
+    }
+
+    /** Serves raw bytes (e.g. a Big5 page) at {@code url}. */
+    public FakePageFetcher bytes(String url, byte[] body, String contentType) {
+        pages.put(url, new tw.edu.nccu.beatgoogle.fetch.HtmlParser().parse(url, url, 200, body, contentType));
+        return this;
+    }
+
     public FakePageFetcher page(WebPage page) {
         pages.put(page.url(), page);
         return this;
