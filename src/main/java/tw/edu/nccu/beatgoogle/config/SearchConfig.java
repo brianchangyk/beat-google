@@ -35,12 +35,15 @@ public class SearchConfig {
     QueryBudget queryBudget(BeatGoogleProperties properties) {
         BeatGoogleProperties.Search search = properties.search();
         return new QueryBudget(Path.of(properties.cacheDir(), "budget.json"), search.monthlyLimit(),
-                search.demoReserve(), Clock.systemDefaultZone());
+                search.demoReserve(), search.dailyLimit(), Clock.systemDefaultZone());
     }
 
     @Bean
-    SearchService searchService(SearchProvider provider, QueryBudget budget, BeatGoogleProperties properties) {
-        return new SearchService(provider, budget, Path.of(properties.cacheDir(), "search"), Clock.systemUTC());
+    SearchService searchService(SearchProvider provider, QueryBudget budget, BeatGoogleProperties properties,
+            QueryParser parser) {
+        String seedDir = properties.search().seedDir();
+        FileSearchProvider seed = seedDir == null || seedDir.isBlank() ? null : new FileSearchProvider(Path.of(seedDir), parser);
+        return new SearchService(provider, budget, Path.of(properties.cacheDir(), "search"), Clock.systemUTC(), seed);
     }
 
     @Bean
@@ -52,7 +55,7 @@ public class SearchConfig {
     GoogleReranker googleReranker(SearchService search, PageFetcher fetcher, LinkPriority linkPriority,
             TreeScorer scorer, KeywordExpander expander, BeatGoogleProperties properties) {
         return new GoogleReranker(search, fetcher, linkPriority, scorer, expander, properties.search().subPages(),
-                properties.search().maxPerSite());
+                properties.search().maxPerSite(), java.time.Duration.ofSeconds(properties.search().timeLimitSeconds()));
     }
 
     @Bean

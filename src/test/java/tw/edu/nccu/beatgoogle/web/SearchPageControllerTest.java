@@ -1,0 +1,135 @@
+package tw.edu.nccu.beatgoogle.web;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Primary;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.web.servlet.MockMvc;
+import tw.edu.nccu.beatgoogle.fetch.PageFetcher;
+import tw.edu.nccu.beatgoogle.model.SearchHit;
+import tw.edu.nccu.beatgoogle.search.ProviderResult;
+import tw.edu.nccu.beatgoogle.search.SearchException;
+import tw.edu.nccu.beatgoogle.search.SearchLocale;
+import tw.edu.nccu.beatgoogle.search.SearchProvider;
+import tw.edu.nccu.beatgoogle.support.FakePageFetcher;
+
+/** The English search page at "/". */
+@SpringBootTest
+@AutoConfigureMockMvc
+class SearchPageControllerTest {
+
+    @DynamicPropertySource
+    static void settings(DynamicPropertyRegistry registry) throws Exception {
+        Path dir = Files.createTempDirectory("beatgoogle-page-test");
+        registry.add("beatgoogle.cache-dir", dir::toString);
+        registry.add("beatgoogle.search.seed-dir", () -> "");
+    }
+
+    @TestConfiguration
+    static class Fakes {
+        @Bean
+        @Primary
+        PageFetcher fakePageFetcher() {
+            return new FakePageFetcher()
+                    .html("https://weak.tw/", "<title>首頁</title><p>代理</p>")
+                    .html("https://strong.tw/", "<title>AI 代理</title><p>機器學習 代理 代理</p>")
+                    .html("https://evil.test/", "<title>&lt;script&gt;alert(1)&lt;/script&gt; ai</title><p>ai</p>");
+        }
+
+        @Bean
+        @Primary
+        SearchProvider fakeSearchProvider() {
+            return new SearchProvider() {
+                @Override
+                public String name() {
+                    return "fake";
+                }
+
+                @Override
+                public ProviderResult search(String query, SearchLocale locale) {
+                    if (query.contains("nokey")) {
+                        throw new SearchException(SearchException.Kind.NOT_CONFIGURED,
+                                "SerpApi key missing: put SERPAPI_API_KEY=... in .env");
+                    }
+                    if (query.contains("evil")) {
+                        return ProviderResult.of(List.of(new SearchHit(1, "https://evil.test/", "evil", "evil ai")));
+                    }
+                    return new ProviderResult(List.of(new SearchHit(1, "https://weak.tw/", "弱", "代理"),
+                            new SearchHit(2, "https://strong.tw/", "強", "AI 代理 的介紹")), List.of("ai 代理 是什麼"));
+                }
+            };
+        }
+    }
+
+    @Autowired
+    private MockMvc mvc;
+
+    private String page(String... params) throws Exception {
+        var request = get("/");
+        for (int i = 0; i < params.length; i += 2) {
+            request = request.param(params[i], params[i + 1]);
+        }
+        return mvc.perform(request)
+                .andExpect(status().isOk())
+                .andExpect(content().contentTypeCompatibleWith("text/html"))
+                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+    }
+
+    @Test
+    void emptyPageShowsTheFormAndTheSearchesLeft() throws Exception {
+        String html = page();
+        assertThat(html).contains("<form", "name=\"q\"", "name=\"expand\"", "name=\"extraSearch\"");
+        assertThat(html).contains("Searches left today", "this month");
+        assertThat(html).contains("/swagger-ui.html");
+        assertThat(html).doesNotContain("class=\"result\"");
+    }
+
+    @Test
+    void resultsShowTitleSourceCountsAndSnippet() throws Exception {
+        String html = page("q", "AI 代理");
+        assertThat(html).contains("value=\"AI 代理\"");               // the query stays in the box
+        assertThat(html).contains("class=\"result\"");
+        assertThat(html).contains("AI 代理</a>");                     // title of the best page, a link
+        assertThat(html).contains("href=\"https://strong.tw/\"");
+        assertThat(html).contains("Google #2", "↑1");                 // Google rank and change
+        assertThat(html).contains("Google #1", "↓1");
+        assertThat(html).contains("AI ×1", "代理 ×3");                // counts, keywords as typed
+        assertThat(html).contains("AI 代理 的介紹");                   // Google's snippet
+        assertThat(html.indexOf("strong.tw")).isLessThan(html.indexOf("weak.tw"));
+    }
+
+    @Test
+    void relatedTermsSectionWithExpand() throws Exception {
+        String html = page("q", "AI 代理 機器學習", "expand", "true");
+        assertThat(html).contains("Related terms");
+        assertThat(html).contains("checked");                         // the box stays ticked
+        assertThat(html).contains("ai 代理 是什麼");                   // Google's related searches
+    }
+
+    @Test
+    void errorsAreShownOnThePage() throws Exception {
+        assertThat(page("q", "nokey")).contains("SerpApi key missing");
+        assertThat(page("q", "a1 a2 a3 a4 a5 a6")).contains("at most 5 keywords");
+    }
+
+    @Test
+    void pageTitlesAreEscaped() throws Exception {
+        String html = page("q", "evil ai");
+        assertThat(html).doesNotContain("<script>alert(1)</script>");
+        assertThat(html).contains("&lt;script&gt;alert(1)&lt;/script&gt;");
+    }
+}

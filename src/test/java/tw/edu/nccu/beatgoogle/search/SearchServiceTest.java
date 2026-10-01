@@ -105,6 +105,27 @@ class SearchServiceTest {
     }
 
     @Test
+    void savedSearchesAreUsedBeforePaying() throws Exception {
+        // Saved evaluation searches (eval/search_results/serpapi) are free, also after a server
+        // restart wipes the cache (Render's free plan).
+        Path seed = dir.resolve("seed");
+        java.nio.file.Files.createDirectories(seed);
+        java.nio.file.Files.writeString(seed.resolve("zh01.json"), """
+                {"query": "機器學習 代理", "provider": "serpapi", "locale": "ZH_TW", "collectedAt": "2026-10-01T00:00:00Z",
+                 "hits": [{"rank": 1, "url": "https://saved.tw/", "title": "t", "snippet": "s"}]}""");
+        QueryBudget budget = new QueryBudget(dir.resolve("budget.json"), 10, 0, clock);
+        SearchService service = new SearchService(provider, budget, dir.resolve("search"), clock,
+                new FileSearchProvider(seed, parser));
+        SearchOutcome outcome = service.search(parser.parse("代理 机器学习"), "代理 机器学习", Purpose.DEVELOPMENT);
+        assertThat(outcome.fromCache()).isTrue();
+        assertThat(outcome.hits()).extracting(h -> h.url()).containsExactly("https://saved.tw/");
+        assertThat(provider.queries).isEmpty();
+        assertThat(budget.used()).isZero();
+        service.search(parser.parse("not saved"), "not saved", Purpose.DEVELOPMENT); // anything else is paid
+        assertThat(provider.queries).containsExactly("not saved");
+    }
+
+    @Test
     void budgetExhaustedMeansNoCall() {
         SearchService service = service(1, 0);
         service.search(parser.parse("ai"), "ai", Purpose.DEVELOPMENT);

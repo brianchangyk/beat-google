@@ -35,6 +35,7 @@ class SearchControllerTest {
     static void cacheInATempFolder(DynamicPropertyRegistry registry) throws Exception {
         Path dir = Files.createTempDirectory("beatgoogle-test-cache");
         registry.add("beatgoogle.cache-dir", dir::toString);
+        registry.add("beatgoogle.search.seed-dir", () -> ""); // no saved searches: every new query is "paid"
     }
 
     @TestConfiguration
@@ -114,6 +115,22 @@ class SearchControllerTest {
                 .andExpect(jsonPath("$.relatedTerms").isArray())
                 .andExpect(jsonPath("$.extraQuery").doesNotExist())
                 .andExpect(jsonPath("$.results[0].rankBefore").value(1));
+    }
+
+    @Test
+    void inputLimits() throws Exception {
+        mvc.perform(get("/api/search").param("q", "a1 a2 a3 a4 a5 a6"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("at most 5 keywords"));
+        mvc.perform(get("/api/search").param("q", "x".repeat(101)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("at most 100 characters"));
+    }
+
+    @Test
+    void budgetShowsSearchesLeftToday() throws Exception {
+        mvc.perform(get("/api/search").param("q", "AI 代理 今天"))
+                .andExpect(jsonPath("$.searchesLeftToday").isNumber());
     }
 
     @Test

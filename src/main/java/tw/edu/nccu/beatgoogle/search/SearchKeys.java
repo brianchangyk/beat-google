@@ -4,10 +4,22 @@ import java.util.List;
 import tw.edu.nccu.beatgoogle.dsa.MergeSort;
 import tw.edu.nccu.beatgoogle.model.Keyword;
 
-/** Turns keywords into a cache key. */
+/** Turns keywords into a cache key, or back into query text. */
 final class SearchKeys {
 
     private SearchKeys() {
+    }
+
+    /** The keywords as query text: separated by spaces, phrases in quotes. */
+    static String queryText(List<Keyword> keywords) {
+        StringBuilder text = new StringBuilder();
+        for (Keyword keyword : keywords) {
+            if (!text.isEmpty()) {
+                text.append(' ');
+            }
+            text.append(keyword.text().contains(" ") ? "\"" + keyword.text() + "\"" : keyword.text());
+        }
+        return text.toString();
     }
 
     /**

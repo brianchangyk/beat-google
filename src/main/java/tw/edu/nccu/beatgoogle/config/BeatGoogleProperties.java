@@ -9,9 +9,10 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * @param score    scoring settings
  * @param crawl    fetching and crawling settings
  * @param search   search engine settings
+ * @param web      web settings
  */
 @ConfigurationProperties("beatgoogle")
-public record BeatGoogleProperties(String cacheDir, Score score, Crawl crawl, Search search) {
+public record BeatGoogleProperties(String cacheDir, Score score, Crawl crawl, Search search, Web web) {
 
     /**
      * @param titleBonus       how much more a title appearance counts than a body appearance
@@ -45,8 +46,20 @@ public record BeatGoogleProperties(String cacheDir, Score score, Crawl crawl, Se
      * @param savedDir     folder of saved results (evaluation queries; the {@code file} provider)
      * @param subPages     same-site pages added below each Google result when re-ranking
      * @param maxPerSite   pages of one site allowed before other sites' pages (0 = no limit)
+     * @param dailyLimit   most paid searches per day for the whole site (0 = no daily limit)
+     * @param timeLimitSeconds how long one search may take; pages not loaded by then are scored
+     *                     from Google's snippet
+     * @param seedDir      saved searches used before paying (empty = none)
      */
     public record Search(String apiKey, int results, int monthlyLimit, int demoReserve, String provider,
-            String serpapiUrl, String savedDir, int subPages, int maxPerSite) {
+            String serpapiUrl, String savedDir, int subPages, int maxPerSite, int dailyLimit,
+            int timeLimitSeconds, String seedDir) {
+    }
+
+    /**
+     * @param urlApisEnabled whether {@code /api/pages} and {@code /api/sites} exist. They download any
+     *                       address they are given, so the online version turns them off.
+     */
+    public record Web(boolean urlApisEnabled) {
     }
 }

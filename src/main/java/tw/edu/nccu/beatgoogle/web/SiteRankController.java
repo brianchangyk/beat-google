@@ -3,6 +3,10 @@ package tw.edu.nccu.beatgoogle.web;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -18,6 +22,8 @@ import tw.edu.nccu.beatgoogle.text.QueryParser;
 /** Stage 2 API: rank whole sites (start page + sub-pages) by keywords. */
 @RestController
 @RequestMapping("/api")
+@ConditionalOnProperty(name = "beatgoogle.web.url-apis-enabled", havingValue = "true", matchIfMissing = true)
+@Tag(name = "Sites (local only)", description = "Stage 2: rank whole sites you give. Off in the online version.")
 public class SiteRankController {
 
     static final int MAX_SITES = 10;
@@ -59,9 +65,17 @@ public class SiteRankController {
 
     /** {@code GET /api/sites?keywords=ai agent&urls=SITE1,SITE2&siteScore=best|sum&refresh=false} */
     @GetMapping("/sites")
-    public SiteRankResponse get(@RequestParam(required = false) String keywords,
+    @Operation(summary = "Rank whole sites by keywords",
+            description = "Crawls each site (best-first, same site, depth 2, up to 20 pages) into a tree, scores every "
+                    + "page and combines the scores by a post-order traversal. No search quota is used.")
+    public SiteRankResponse get(
+            @Parameter(description = "Keywords (as in /api/search)", example = "AI 代理")
+            @RequestParam(required = false) String keywords,
+            @Parameter(description = "Up to 10 start URLs, comma-separated", example = "https://www.ithome.com.tw/")
             @RequestParam(required = false) List<String> urls,
+            @Parameter(description = "best (default): best page + 0.1 × other pages; sum: all pages added up")
             @RequestParam(required = false) String siteScore,
+            @Parameter(description = "Download again instead of using the page cache")
             @RequestParam(defaultValue = "false") boolean refresh) {
         List<Keyword> parsed = RequestInputs.keywords(parser, keywords);
         List<String> sites = RequestInputs.urls(urls, MAX_SITES, "sites");

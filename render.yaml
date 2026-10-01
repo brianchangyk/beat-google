@@ -1,0 +1,10 @@
+# Render blueprint: New → Blueprint → pick this repository.
+services:
+  - type: web
+    name: beat-google
+    runtime: docker
+    plan: free
+    healthCheckPath: /
+    envVars:
+      - key: SERPAPI_API_KEY
+        sync: false          # you type the key in Render's dashboard; it is never stored in git

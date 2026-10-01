@@ -91,11 +91,19 @@ Legend: **[T]** test first, **[M]** manual check, **[D]** decision to record in 
 ### 🛑 Gate 4 — Semantic Analysis
 
 ## Phase 5 — Stage 5: Publish
-- [ ] Thymeleaf search page: form, results table with rank change, related terms, collapsible trees, remaining searches
-- [ ] Chinese input (full-width comma/space), CJK fonts, phone layout
-- [ ] Limits (keywords, results, timeout) **[T]**
-- [ ] `Dockerfile`; deploy to Render; URL in README
-- [ ] **[M]** Test from a clean browser and a phone with random English and Chinese keywords
+- [x] **[D]** Decisions (user): English page; team demo, so one simple **daily limit for the whole site** (20 new searches/day) on top of the monthly limit and demo reserve, no per-person tracking; Swagger API docs; URL APIs (`/api/pages`, `/api/sites`) on locally, off online; Render free plan deploying from a private GitHub repo
+- [x] `QueryBudget` daily limit (+ "searches left today") **[T]**
+- [x] Input limits: at most 5 keywords and 100 characters per query **[T]**
+- [x] Time limit per search (pages not loaded in time are scored from Google's snippet) **[T]**
+- [x] Saved evaluation searches are used before paying (they stay free after a server restart) **[T]**
+- [x] `beatgoogle.web.url-apis-enabled` (true locally, false in Docker) **[T]**
+- [x] Swagger UI (springdoc-openapi) with descriptions for every endpoint, parameter and field **[T]**
+- [x] Search page (Thymeleaf, English): search box, related-terms and extra-search options, searches left today/this month, results with source and rank change, related terms, "searching…" indicator, phone layout, Chinese input **[T]**
+- [x] `Dockerfile`, `.dockerignore`, `render.yaml` (Render blueprint)
+- [x] **[M]** Container tested locally (512 MB limit: page and Swagger 200, URL APIs 404, saved search free, 362 MB used)
+- [x] README: run, Swagger, page, settings (daily limit, demo reserve, URL APIs), deploy steps
+- [ ] **[M]** User: push to GitHub (private repo), create the Render web service, set `SERPAPI_API_KEY`; URL in README
+- [ ] **[M]** Test the deployed page from a clean browser and a phone with random English and Chinese keywords
 
 ### 🛑 Gate 5 — Publish
 

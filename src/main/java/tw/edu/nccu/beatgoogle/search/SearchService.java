@@ -30,13 +30,24 @@ public class SearchService {
     private final QueryBudget budget;
     private final Path cacheDir;
     private final Clock clock;
+    private final FileSearchProvider seed;
     private final JsonMapper json = JsonMapper.builder().build();
 
     public SearchService(SearchProvider provider, QueryBudget budget, Path cacheDir, Clock clock) {
+        this(provider, budget, cacheDir, clock, null);
+    }
+
+    /**
+     * @param seed saved searches that are used before paying (e.g. the evaluation searches, so
+     *             they stay free after a server restart wipes the cache), or {@code null}
+     */
+    public SearchService(SearchProvider provider, QueryBudget budget, Path cacheDir, Clock clock,
+            FileSearchProvider seed) {
         this.provider = provider;
         this.budget = budget;
         this.cacheDir = cacheDir;
         this.clock = clock;
+        this.seed = seed;
     }
 
     /**
@@ -59,6 +70,11 @@ public class SearchService {
             return new SearchOutcome(cached.query(), cached.locale(), cached.provider(), cached.collectedAt(),
                     cached.hits(), true, cached.relatedSearches());
         }
+        SearchOutcome saved = fromSeed(keywords, query, locale);
+        if (saved != null) {
+            save(saved, file);
+            return saved;
+        }
         budget.acquire(purpose);
         log.info("paid search ({}): {}", provider.name(), query);
         ProviderResult result = provider.search(query, locale);
@@ -66,6 +82,20 @@ public class SearchService {
                 result.hits(), false, result.relatedSearches());
         save(outcome, file);
         return outcome;
+    }
+
+    private SearchOutcome fromSeed(List<Keyword> keywords, String query, SearchLocale locale) {
+        if (seed == null) {
+            return null;
+        }
+        try {
+            ProviderResult result = seed.search(SearchKeys.queryText(keywords), locale);
+            log.info("saved search used (free): {}", query);
+            return new SearchOutcome(query, locale, provider.name(), Instant.now(clock).toString(),
+                    result.hits(), true, result.relatedSearches());
+        } catch (SearchException notSaved) {
+            return null;
+        }
     }
 
     /** The budget, e.g. to show how many searches are left. */

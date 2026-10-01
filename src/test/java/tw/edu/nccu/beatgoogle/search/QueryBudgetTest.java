@@ -66,6 +66,41 @@ class QueryBudgetTest {
         assertThat(november.used()).isEqualTo(1);
     }
 
+    private QueryBudget withDailyLimit(Clock clock) {
+        return new QueryBudget(dir.resolve("budget.json"), 100, 10, 3, clock); // 3 per day
+    }
+
+    @Test
+    void dailyLimitForTheWholeSite() {
+        Clock clock = at("2026-10-15T02:00:00Z");
+        QueryBudget budget = withDailyLimit(clock);
+        for (int i = 0; i < 3; i++) {
+            budget.acquire(Purpose.DEVELOPMENT);
+        }
+        assertThat(budget.remainingToday()).isZero();
+        assertThat(budget.remaining(Purpose.DEVELOPMENT)).isZero(); // the smaller of today and this month
+        assertThatThrownBy(() -> budget.acquire(Purpose.DEVELOPMENT))
+                .isInstanceOf(SearchException.class)
+                .hasMessageContaining("today")
+                .extracting(e -> ((SearchException) e).kind()).isEqualTo(SearchException.Kind.BUDGET);
+        assertThat(budget.used()).isEqualTo(3);
+    }
+
+    @Test
+    void newDayStartsAgainButTheMonthKeepsCounting() {
+        withDailyLimit(at("2026-10-15T02:00:00Z")).acquire(Purpose.DEVELOPMENT);
+        withDailyLimit(at("2026-10-15T03:00:00Z")).acquire(Purpose.DEVELOPMENT);
+        QueryBudget nextDay = withDailyLimit(at("2026-10-16T02:00:00Z"));
+        assertThat(nextDay.remainingToday()).isEqualTo(3);
+        assertThat(nextDay.used()).isEqualTo(2);
+    }
+
+    @Test
+    void zeroDailyLimitMeansNoDailyLimit() {
+        QueryBudget budget = budget(at("2026-10-01T00:00:00Z")); // the 4-argument constructor: no daily limit
+        assertThat(budget.remainingToday()).isEqualTo(Integer.MAX_VALUE);
+    }
+
     @Test
     void damagedFileStartsFromZero() throws Exception {
         java.nio.file.Files.writeString(dir.resolve("budget.json"), "{oops");

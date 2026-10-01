@@ -68,13 +68,18 @@ class GoogleRerankerTest {
     }
 
     private GoogleReranker reranker(FixedProvider provider, FakePageFetcher fetcher, int maxPerSite) {
+        return reranker(provider, fetcher, maxPerSite, java.time.Duration.ofSeconds(30));
+    }
+
+    private GoogleReranker reranker(FixedProvider provider, FakePageFetcher fetcher, int maxPerSite,
+            java.time.Duration timeLimit) {
         Clock clock = Clock.fixed(Instant.parse("2026-10-01T00:00:00Z"), ZoneOffset.UTC);
         SearchService search = new SearchService(provider,
                 new QueryBudget(dir.resolve("budget.json"), 100, 0, clock), dir.resolve("search"), clock);
         TreeScorer scorer = new TreeScorer(counter, new PageScorer(3), SiteScoreMode.BEST, 0.1);
         KeywordExpander expander = new KeywordExpander(BackgroundCorpus.build(List.of(
                 "我們 使用 工具 可以 公司", "我們 使用 工具 可以 公司", "我們 使用 工具 可以 公司", "我們 使用 工具 可以 公司")));
-        return new GoogleReranker(search, fetcher, new LinkPriority(counter), scorer, expander, 5, maxPerSite);
+        return new GoogleReranker(search, fetcher, new LinkPriority(counter), scorer, expander, 5, maxPerSite, timeLimit);
     }
 
     private List<RerankedResult> rerank(List<SearchHit> hits, FakePageFetcher fetcher, String query) {
@@ -398,6 +403,36 @@ class GoogleRerankerTest {
         reranker.rerank(parser.parse("台積電 法說會"), "台積電 法說會", Purpose.DEVELOPMENT, false, true, true);
         reranker.rerank(parser.parse("台積電 法說會"), "台積電 法說會", Purpose.DEVELOPMENT, false, true, true);
         assertThat(provider.queries).hasSize(2); // both searches came from the cache the second time
+    }
+
+    @Test
+    void pagesNotLoadedInTimeAreScoredFromTheirSnippet() {
+        // A search must not hang on one slow site: after the time limit the result is scored from
+        // Google's title + snippet.
+        List<SearchHit> hits = List.of(new SearchHit(1, "https://fast.test/", "fast", "ai"),
+                new SearchHit(2, "https://slow.test/", "AI slow", "ai ai"));
+        FakePageFetcher fetcher = new FakePageFetcher() {
+            @Override
+            public tw.edu.nccu.beatgoogle.model.WebPage fetch(String url, tw.edu.nccu.beatgoogle.fetch.FetchOptions o) {
+                if (url.startsWith("https://slow.test")) {
+                    try {
+                        Thread.sleep(5_000);
+                    } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                    }
+                }
+                return super.fetch(url, o);
+            }
+        }.html("https://fast.test/", "<p>ai</p>").html("https://slow.test/", "<p>ai ai ai ai ai ai ai</p>");
+        long start = System.nanoTime();
+        List<RerankedResult> results = reranker(new FixedProvider(hits), fetcher, 0, java.time.Duration.ofMillis(500))
+                .rerank(parser.parse("ai"), "ai", Purpose.DEVELOPMENT, false).results();
+        assertThat(java.time.Duration.ofNanos(System.nanoTime() - start)).isLessThan(java.time.Duration.ofSeconds(3));
+        RerankedResult slow = byUrl(results, "https://slow.test/");
+        assertThat(slow.usedSnippet()).isTrue();
+        assertThat(slow.fetchError()).isEqualTo("too slow (search time limit)");
+        assertThat(slow.score()).isEqualTo(5.0); // title "AI slow" 3 + snippet "ai ai" 2
+        assertThat(byUrl(results, "https://fast.test/").usedSnippet()).isFalse();
     }
 
     @Test

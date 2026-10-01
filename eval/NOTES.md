@@ -142,6 +142,22 @@ Feeds the final report. One line per design decision; one verification report pe
   a site's places: its best search result first, then its best other page. Result: `jev`
   Vercel's Google result 5th (7 sites, 7 Google results in the top 10); `ai agent` solulab's
   Google result 2nd (6 sites).
+- **Stage 5 decisions (user):** English page; the site is for the team's demo, so protection
+  is one simple daily limit for the whole site (20 new searches/day, no per-person tracking)
+  plus the existing monthly limit and demo reserve (unlocked on demo day by setting
+  `BEATGOOGLE_SEARCH_DEMO_RESERVE=0`); Swagger API docs (springdoc-openapi 3.1.1, the line for
+  Spring Boot 4); `/api/pages` and `/api/sites` on locally, off online (they would let anyone
+  make our server download any address); Render free plan from a private GitHub repository
+  (GitHub Pages cannot run a Java server).
+- **Time limit per search, 40 s** (Stage 5): a few slow sites made first searches take up to
+  60 s; pages not loaded in time are scored from Google's snippet.
+- **Saved evaluation searches are free** (Stage 5): checked before paying, so they also survive
+  Render's disk being wiped on restart.
+- **Input limits:** at most 5 keywords and 100 characters per query (Stage 5).
+- **Container check** (Stage 5): `docker build` → 351 MB image; run with a 512 MB limit (as on
+  Render's free plan): started in 2 s, page and Swagger 200, `/api/pages` and `/api/sites` 404
+  and not in the API docs, `ai agent` answered from the saved evaluation search (free, empty
+  cache), 362 MB memory used after a search.
 - **Stage 4 parameters** (Stage 4): top 5 pages (one per site), terms on ≥ 2 of them and
   3+ times, fragment ratio 0.8, k = 5 related terms, related weight 0.5 (typed keywords 1.0),
   coverage on typed keywords only, extra search uses the top 2 terms. Chosen to keep the

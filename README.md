@@ -8,7 +8,7 @@ Spring Boot web application. The core logic is built from the course's data stru
 
 Traditional Chinese, Simplified Chinese, English and mixed queries are supported.
 
-> Status: **Stage 4 (related terms)**. See `TODO.md` for progress and `PLAN.md` for the specs.
+> Status: **Stage 5 (web page and deployment)**. See `TODO.md` for progress and `PLAN.md` for the specs.
 
 ## Requirements
 - Java 17+ (the Maven wrapper downloads Maven itself)
@@ -20,6 +20,17 @@ Traditional Chinese, Simplified Chinese, English and mixed queries are supported
 ```
 
 ## Usage
+
+### The search page (Stage 5)
+Start the app (`./mvnw spring-boot:run`) and open **http://localhost:8080/**: type keywords,
+optionally tick "Use related terms" (free) or "Search again with them" (1 more search), and
+press Search. Each result shows its score, where it came from (Google #n with ↑/↓, or "Found
+via Google #n"), and how often your keywords appear. The page shows how many new searches are
+left today and this month.
+
+### API documentation (Swagger)
+**http://localhost:8080/swagger-ui.html** lists every endpoint, parameter and response field,
+with a "Try it out" button. The OpenAPI document is at `/v3/api-docs` (importable into Postman).
 
 ### Rank a list of pages (Stage 1)
 Start the app (`./mvnw spring-boot:run`), then:
@@ -149,6 +160,54 @@ as much as your keywords, and a page still needs your own keywords to score at a
 
 Offline replay of the saved evaluation searches (no quota):
 `./mvnw spring-boot:run -Dspring-boot.run.arguments="--beatgoogle.search.provider=file"`
+
+## Settings
+All settings are in `src/main/resources/application.properties`. Each can be changed without
+code: locally with `--name=value` (e.g. `./mvnw spring-boot:run -Dspring-boot.run.arguments="--beatgoogle.search.daily-limit=50"`),
+online with an environment variable in Render (dots and dashes become `_`, uppercase).
+
+| setting | environment variable | default | meaning |
+|---|---|---|---|
+| `beatgoogle.search.daily-limit` | `BEATGOOGLE_SEARCH_DAILY_LIMIT` | 20 | new (paid) searches per day for the whole site; 0 = no daily limit |
+| `beatgoogle.search.monthly-limit` | `BEATGOOGLE_SEARCH_MONTHLY_LIMIT` | 240 | paid searches per month (SerpApi free plan: 250) |
+| `beatgoogle.search.demo-reserve` | `BEATGOOGLE_SEARCH_DEMO_RESERVE` | 60 | the last searches of the month kept for the demo; **set it to 0 on demo day** to use them |
+| `beatgoogle.search.time-limit-seconds` | `BEATGOOGLE_SEARCH_TIME_LIMIT_SECONDS` | 40 | pages not loaded by then are scored from Google's snippet |
+| `beatgoogle.web.url-apis-enabled` | `BEATGOOGLE_WEB_URL_APIS_ENABLED` | true locally, **false in Docker** | whether `/api/pages` and `/api/sites` exist |
+| – | `SERPAPI_API_KEY` | – | the SerpApi key (`.env` locally, a secret online) |
+
+**URL APIs (`/api/pages`, `/api/sites`)** download any address they are given, so the online
+version turns them off: the `Dockerfile` sets `BEATGOOGLE_WEB_URL_APIS_ENABLED=false`, and
+locally they are on. To turn them off locally:
+`./mvnw spring-boot:run -Dspring-boot.run.arguments="--beatgoogle.web.url-apis-enabled=false"`.
+To turn them on online (not recommended): set `BEATGOOGLE_WEB_URL_APIS_ENABLED=true` in Render
+→ Environment and redeploy. When off, they answer 404 and are not listed in Swagger.
+
+Searches made before, and the 20 saved evaluation searches (`eval/search_results/serpapi/`),
+are free and do not count toward the limits.
+
+## Run with Docker
+```bash
+docker build -t beat-google .
+docker run --rm -p 8080:8080 -e SERPAPI_API_KEY=your-key beat-google
+# open http://localhost:8080/  (the URL APIs are off, as online)
+```
+
+## Deploy (Render free plan, private GitHub repository)
+The repository can stay **private**; only the website is public.
+1. Push this repository to GitHub (private is fine).
+2. Sign in at https://render.com with GitHub and allow Render to access this repository.
+3. **New → Blueprint**, pick the repository: Render reads `render.yaml` (a free Docker web
+   service). When asked, enter `SERPAPI_API_KEY`. (Or **New → Web Service**, runtime Docker,
+   instance type Free, and add `SERPAPI_API_KEY` under Environment.)
+4. Wait for the build (about 5 minutes the first time); the site is at
+   `https://<service-name>.onrender.com`.
+5. Every push to the main branch deploys again.
+
+Free-plan notes: the service sleeps after 15 minutes without visitors (the first visit then
+takes about a minute; open it before a demo), and its disk is wiped on every restart (cached
+searches are lost; saved evaluation searches stay free).
+
+**Public URL:** _(add after deploying)_
 
 ## Configuration
 Copy `.env.example` to `.env` and fill in `SERPAPI_API_KEY` (needed from Stage 3).

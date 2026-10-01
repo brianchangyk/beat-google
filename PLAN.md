@@ -344,21 +344,27 @@ Rebuild the background after caching more pages:
 
 ## Stage 5 — Publish (90%+)
 
-- **Web page** (Thymeleaf, `/`): search box, "use related keywords" checkbox, results
-  table (new rank, Google rank, change, score, title, link), related keywords, and a
-  collapsible site tree per result. Works with Chinese input (full-width comma/space).
-  Shows the remaining monthly searches.
-- **REST API:** `/api/pages`, `/api/sites`, `/api/search?q=...&expand=true` (JSON, UTF-8).
-- **Limits:** max 5 keywords, max 10 results, request timeout. The public page offers only
-  keyword search (no user-supplied URLs), so the server cannot be pointed at internal
-  addresses.
-- **Deploy:** `Dockerfile`, deployed to Render (or similar), `SERPAPI_API_KEY` as a secret.
-  Public URL in the README.
+- **Web page** (Thymeleaf, English, `/`): search box, "Use related terms" and "Search again
+  with them" options, searches left today / this month, results (rank, title link, address,
+  score, source with ↑/↓ change or "found via Google #n", rank before expansion, keyword
+  counts, snippet), related terms and Google's suggestions. Chinese input works; phone layout.
+- **Swagger:** springdoc-openapi at `/swagger-ui.html` (OpenAPI at `/v3/api-docs`), with a
+  description for every endpoint, parameter and response field.
+- **REST API:** `/api/search` everywhere; `/api/pages`, `/api/sites` only locally
+  (`beatgoogle.web.url-apis-enabled`, set to false by the Dockerfile): they download any
+  address they are given, which a public server must not do.
+- **Limits** (team demo, kept simple): one **daily limit for the whole site** (20 new
+  searches/day) on top of the monthly limit and the demo reserve (set `DEMO_RESERVE=0` on demo
+  day); at most 5 keywords and 100 characters per query; a time limit per search (40 s;
+  pages not loaded by then are scored from Google's snippet). Saved evaluation searches are
+  free (used before paying).
+- **Deploy:** `Dockerfile` + `render.yaml`, Render free plan from a private GitHub repo,
+  `SERPAPI_API_KEY` as a secret. Public URL in the README.
 
 **Acceptance criteria**
-- [ ] `MockMvc` tests for each endpoint (with `FileSearchProvider`), including Chinese.
+- [x] `MockMvc` tests for each endpoint and the page (fake search provider), including Chinese.
 - [ ] The deployed URL works from a clean browser and a phone.
-- [ ] README has run, deploy and usage instructions.
+- [x] README has run, deploy and usage instructions.
 
 ---
 

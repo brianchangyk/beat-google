@@ -36,7 +36,8 @@ import tw.edu.nccu.beatgoogle.rank.TreeScorer.PageScore;
  *   <li>Search (through the cache and the budget) → Google's results.</li>
  *   <li>For each result, a small tree: the result page plus its best few same-site links
  *       (best-first with the heap, one level deep). If a result page cannot be read (blocked,
- *       or no text at all), Google's title and snippet are scored instead.</li>
+ *       no text at all, or not loaded within the time limit), Google's title and snippet are
+ *       scored instead.</li>
  *   <li>All pages of all trees go into one list; a page that appears in several trees (e.g.
  *       a site's homepage) is listed once (hash map by normalized URL).</li>
  *   <li>Each page: {@code score = own score × keyword coverage}, so a page with only some of
@@ -59,6 +60,7 @@ public class GoogleReranker {
     private static final int RELATED_TERMS = 5;
     private static final int EXTRA_SEARCH_TERMS = 2;
     static final String EMPTY_PAGE = "empty page (JavaScript-only or blocked)";
+    static final String TOO_SLOW = "too slow (search time limit)";
 
     private static final Comparator<RerankedResult> ORDER = Comparator
             .comparingDouble(RerankedResult::score).reversed()
@@ -89,19 +91,23 @@ public class GoogleReranker {
     private final TreeScorer scorer;
     private final KeywordExpander expander;
     private final int maxPerSite;
+    private final java.time.Duration timeLimit;
 
     /**
      * @param subPages   how many same-site pages are fetched below each Google result
      * @param maxPerSite how many pages of one site may come before other sites' pages (0 = no limit)
+     * @param timeLimit  how long the page downloads of one search may take; pages not loaded by
+     *                   then are scored from Google's title + snippet
      */
     public GoogleReranker(SearchService search, PageFetcher fetcher, LinkPriority linkPriority,
-            TreeScorer scorer, KeywordExpander expander, int subPages, int maxPerSite) {
+            TreeScorer scorer, KeywordExpander expander, int subPages, int maxPerSite, java.time.Duration timeLimit) {
         this.search = search;
         this.fetcher = fetcher;
         this.crawler = new SiteCrawler(fetcher, linkPriority, 1, subPages + 1);
         this.scorer = scorer;
         this.expander = expander;
         this.maxPerSite = maxPerSite;
+        this.timeLimit = timeLimit;
     }
 
     /** Stage 3: search and rank, without expansion. */
@@ -123,7 +129,8 @@ public class GoogleReranker {
         FetchOptions options = FetchOptions.forKeywords(keywords, refresh);
         SearchOutcome outcome = search.search(keywords, query, purpose);
         Map<String, List<SearchHit>> results = groupByUrl(outcome.hits());
-        Map<String, Entry> pages = collectPages(results, crawlAll(results, keywords, options));
+        long deadline = System.nanoTime() + timeLimit.toNanos();
+        Map<String, Entry> pages = collectPages(results, crawlAll(results, keywords, options, deadline));
 
         List<RerankedResult> before = rank(pages, keywords, keywords, Map.of());
         if (!expand && !extraSearch) {
@@ -141,7 +148,7 @@ public class GoogleReranker {
         List<RelatedTerm> related = expander.expandPages(topPages, keywords, RELATED_TERMS);
         String extraQuery = null;
         if (extraSearch && !related.isEmpty()) {
-            extraQuery = addExtraSearch(pages, keywords, query, related, purpose, options);
+            extraQuery = addExtraSearch(pages, keywords, query, related, purpose, options, deadline);
         }
 
         Map<String, Integer> rankBefore = new HashMap<>();
@@ -156,7 +163,12 @@ public class GoogleReranker {
         // pass 1: Google's results (so a result that is also another result's sub-page keeps its rank)
         for (Map.Entry<String, List<SearchHit>> result : results.entrySet()) {
             SearchHit hit = result.getValue().get(0);
-            WebPage page = trees.get(result.getKey()).getRoot().getPage();
+            WebTree tree = trees.get(result.getKey());
+            if (tree == null) { // not loaded within the time limit
+                tree = new WebTree(new WebNode(WebPage.failed(result.getKey(), TOO_SLOW), 0));
+                trees.put(result.getKey(), tree);
+            }
+            WebPage page = tree.getRoot().getPage();
             Entry entry = pages.computeIfAbsent(result.getKey(), Entry::new);
             entry.fetchError = unusable(page);
             entry.page = entry.fetchError != null ? snippetPage(hit) : page;
@@ -186,7 +198,7 @@ public class GoogleReranker {
 
     /** Stage 4 extra search: adds its results to {@code pages}; returns the query that was sent. */
     private String addExtraSearch(Map<String, Entry> pages, List<Keyword> keywords, String query,
-            List<RelatedTerm> related, Purpose purpose, FetchOptions options) {
+            List<RelatedTerm> related, Purpose purpose, FetchOptions options, long deadline) {
         List<Keyword> extraKeywords = new ArrayList<>(keywords);
         StringBuilder extraQuery = new StringBuilder(query == null ? "" : query.strip());
         for (RelatedTerm term : related.subList(0, Math.min(EXTRA_SEARCH_TERMS, related.size()))) {
@@ -201,12 +213,15 @@ public class GoogleReranker {
                 toFetch.put(url, () -> fetcher.fetch(url, options)); // new pages only, no sub-pages
             }
         }
-        Map<String, WebPage> fetched = runAll(toFetch);
+        Map<String, WebPage> fetched = runAll(toFetch, deadline + timeLimit.toNanos() / 2);
         for (Map.Entry<String, List<SearchHit>> result : hits.entrySet()) {
             SearchHit hit = result.getValue().get(0);
             Entry entry = pages.get(result.getKey());
             if (entry == null) {
                 WebPage page = fetched.get(result.getKey());
+                if (page == null) {
+                    page = WebPage.failed(result.getKey(), TOO_SLOW);
+                }
                 entry = new Entry(result.getKey());
                 entry.fetchError = unusable(page);
                 entry.page = entry.fetchError != null ? snippetPage(hit) : page;
@@ -324,23 +339,31 @@ public class GoogleReranker {
     }
 
     private Map<String, WebTree> crawlAll(Map<String, List<SearchHit>> results, List<Keyword> keywords,
-            FetchOptions options) {
+            FetchOptions options, long deadline) {
         Map<String, Callable<WebTree>> tasks = new LinkedHashMap<>();
         for (String url : results.keySet()) {
             tasks.put(url, () -> crawler.crawl(url, keywords, options));
         }
-        return runAll(tasks);
+        return runAll(tasks, deadline);
     }
 
-    /** Runs the tasks on {@value #THREADS} threads and returns their results by key, in order. */
-    private static <T> Map<String, T> runAll(Map<String, Callable<T>> tasks) {
+    /**
+     * Runs the tasks on {@value #THREADS} threads and returns their results by key, in order.
+     * A task not finished by {@code deadline} ({@link System#nanoTime()}) is left out (and stopped).
+     */
+    private static <T> Map<String, T> runAll(Map<String, Callable<T>> tasks, long deadline) {
         Map<String, Future<T>> futures = new LinkedHashMap<>();
         ExecutorService pool = Executors.newFixedThreadPool(THREADS);
         try {
             tasks.forEach((key, task) -> futures.put(key, pool.submit(task)));
             Map<String, T> done = new LinkedHashMap<>();
             for (Map.Entry<String, Future<T>> entry : futures.entrySet()) {
-                done.put(entry.getKey(), entry.getValue().get());
+                try {
+                    long wait = Math.max(0, deadline - System.nanoTime());
+                    done.put(entry.getKey(), entry.getValue().get(wait, java.util.concurrent.TimeUnit.NANOSECONDS));
+                } catch (java.util.concurrent.TimeoutException tooSlow) {
+                    entry.getValue().cancel(true);
+                }
             }
             return done;
         } catch (InterruptedException e) {

@@ -12,10 +12,20 @@ final class RequestInputs {
     private RequestInputs() {
     }
 
+    static final int MAX_KEYWORDS = 5;
+    static final int MAX_QUERY_LENGTH = 100;
+
+    /** The parsed keywords: at least 1, at most 5, from at most 100 characters. */
     static List<Keyword> keywords(QueryParser parser, String query) {
+        if (query != null && query.strip().length() > MAX_QUERY_LENGTH) {
+            throw new IllegalArgumentException("at most " + MAX_QUERY_LENGTH + " characters");
+        }
         List<Keyword> keywords = parser.parse(query);
         if (keywords.isEmpty()) {
             throw new IllegalArgumentException("no keywords given");
+        }
+        if (keywords.size() > MAX_KEYWORDS) {
+            throw new IllegalArgumentException("at most " + MAX_KEYWORDS + " keywords");
         }
         return keywords;
     }
