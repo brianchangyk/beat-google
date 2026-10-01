@@ -9,5 +9,10 @@
     {"position": 3, "title": "Agents course", "link": "https://huggingface.co/learn/agents-course/unit1/what-are-agents",
      "snippet": "Learn what AI agents are."},
     {"position": 4, "title": "No link here", "snippet": "a result without a link is skipped"}
+  ],
+  "related_searches": [
+    {"query": "ai agent examples", "link": "https://www.google.com/search?q=ai+agent+examples"},
+    {"query": "ai agents list"},
+    {"link": "no query here"}
   ]
 }

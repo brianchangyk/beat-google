@@ -9,6 +9,7 @@ import tw.edu.nccu.beatgoogle.model.Keyword;
 import tw.edu.nccu.beatgoogle.model.KeywordCount;
 import tw.edu.nccu.beatgoogle.model.SiteScoreMode;
 import tw.edu.nccu.beatgoogle.model.WebNode;
+import tw.edu.nccu.beatgoogle.model.WebPage;
 import tw.edu.nccu.beatgoogle.model.WebTree;
 
 /**
@@ -51,9 +52,19 @@ public class TreeScorer {
     /** Counts the keywords and sets the own score of every page (no combining). */
     public void scorePages(WebTree tree, List<Keyword> keywords) {
         for (WebNode node : tree.preOrder()) {
-            Map<String, KeywordCount> counts = counter.count(node.getPage(), keywords);
-            node.setCounts(counts);
-            node.setOwnScore(node.getPage().isOk() ? scorer.score(counts, keywords) : 0.0);
+            PageScore score = scorePage(node.getPage(), keywords);
+            node.setCounts(score.counts());
+            node.setOwnScore(score.ownScore());
         }
+    }
+
+    /** One page's keyword counts and Stage 1 score (0 for a failed page). */
+    public PageScore scorePage(WebPage page, List<Keyword> keywords) {
+        Map<String, KeywordCount> counts = counter.count(page, keywords);
+        return new PageScore(counts, page.isOk() ? scorer.score(counts, keywords) : 0.0);
+    }
+
+    /** Keyword counts (keyed by the keyword as typed) and the score computed from them. */
+    public record PageScore(Map<String, KeywordCount> counts, double ownScore) {
     }
 }

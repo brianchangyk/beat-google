@@ -28,10 +28,11 @@ class SearchServiceTest {
         }
 
         @Override
-        public List<SearchHit> search(String query, SearchLocale locale) {
+        public ProviderResult search(String query, SearchLocale locale) {
             queries.add(query);
             locales.add(locale);
-            return List.of(new SearchHit(1, "https://a.tw/", "標題 " + query, "摘要"));
+            return new ProviderResult(List.of(new SearchHit(1, "https://a.tw/", "標題 " + query, "摘要")),
+                    List.of(query + " 相關"));
         }
     }
 
@@ -57,6 +58,15 @@ class SearchServiceTest {
         assertThat(second.hits()).isEqualTo(first.hits());
         assertThat(provider.queries).hasSize(1);
         assertThat(service.budget().used()).isEqualTo(1);
+    }
+
+    @Test
+    void googlesRelatedSearchesAreKeptInTheCache() {
+        SearchService service = service(10, 0);
+        assertThat(service.search(parser.parse("AI 代理"), "AI 代理", Purpose.DEVELOPMENT).relatedSearches())
+                .containsExactly("AI 代理 相關");
+        assertThat(service.search(parser.parse("AI 代理"), "AI 代理", Purpose.DEVELOPMENT).relatedSearches())
+                .containsExactly("AI 代理 相關"); // from the cache
     }
 
     @Test
@@ -111,6 +121,7 @@ class SearchServiceTest {
         Path file = dir.resolve("export.json");
         service.save(outcome, file);
         FileSearchProvider replay = new FileSearchProvider(dir.resolve("export.json").getParent(), parser);
-        assertThat(replay.search("ai 代理", SearchLocale.ZH_TW)).isEqualTo(outcome.hits());
+        assertThat(replay.search("ai 代理", SearchLocale.ZH_TW).hits()).isEqualTo(outcome.hits());
+        assertThat(replay.search("ai 代理", SearchLocale.ZH_TW).relatedSearches()).containsExactly("AI 代理 相關");
     }
 }

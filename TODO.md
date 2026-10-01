@@ -72,13 +72,21 @@ Legend: **[T]** test first, **[M]** manual check, **[D]** decision to record in 
 ### 🛑 Gate 3 — Refine Google
 
 ## Phase 4 — Stage 4: Semantic Analysis
-- [ ] Top-k with `dsa.MinHeap` (built in Stage 2) **[T]**
-- [ ] Add `jieba-analysis`; stopword files (zh + en)
-- [ ] `expand.KeywordExpander`: candidate terms, HashMap counts, "≥ 2 of 5 pages" filter, top-5 by heap **[T]** (English + Chinese fixtures)
-- [ ] Weighted re-ranking (originals 1.0, related 0.5) + optional 1 extra search **[T]**
-- [ ] `/api/search?expand=true` **[T]**
-- [ ] **[M]** Try 3 queries (≥ 1 Chinese); check the related terms make sense
-- [ ] **[D]** Record k, m, weights
+- [x] **[D]** Word splitting: `jieba-analysis` tried and rejected (splits Taiwan terms and names badly); dictionary-free term discovery instead (PLAN Stage 4)
+- [x] `dsa.TopK` (top-k with `MinHeap`) **[T]**
+- [x] `expand.TermCounter`: 2–6-character Chinese strings + English words per page **[T]**
+- [x] Stopword files `stopwords_zh.txt`, `stopwords_en.txt` (incl. web boilerplate)
+- [x] `expand.BackgroundCorpus`: build from the page cache, save/load, `--build-background` **[T]**
+- [x] `expand.KeywordExpander`: filters (≥ 2 of 5 pages, 3+ times, stopwords, keywords, grammar-character edges, fragments), TF-IDF score, top 5 by heap, overlapping terms merged **[T]** (English + Chinese fixtures)
+- [x] Re-scoring with related terms (weight 0.5, coverage on typed keywords only), `rankBefore` **[T]**
+- [x] Optional extra search (typed query + top 2 terms), ≤ 2 API calls **[T]**
+- [x] `/api/search?expand=true&extraSearch=true` **[T]**
+- [x] Store Google's "related searches" from SerpApi with each saved search (for comparison in Stage 6) **[T]**
+- [x] **[M]** Fetch the pages of the 20 evaluation queries (cached searches, no quota) and build the background from them
+- [x] **[M]** Try 3 cached queries (≥ 1 Chinese); check the related terms make sense
+- [x] Per-site rule: a site's Google result always keeps one of its 2 places (real check with `jev`) **[T]**
+- [x] Regressions from the real check: keywords cut out of the text before counting (no 積電法說), English plurals of keywords dropped (no `agents`), one page per site for learning (no "brian holt drag") **[T]**
+- [x] **[D]** Record k, thresholds, weights
 
 ### 🛑 Gate 4 — Semantic Analysis
 

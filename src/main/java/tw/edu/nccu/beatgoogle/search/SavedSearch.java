@@ -8,5 +8,9 @@ import tw.edu.nccu.beatgoogle.model.SearchHit;
  * {@code eval/search_results/} (committed, replayable with {@link FileSearchProvider}).
  */
 public record SavedSearch(String query, String provider, SearchLocale locale, String collectedAt,
-        List<SearchHit> hits) {
+        List<SearchHit> hits, List<String> relatedSearches) {
+
+    public SavedSearch {
+        relatedSearches = relatedSearches == null ? List.of() : relatedSearches; // older files have none
+    }
 }

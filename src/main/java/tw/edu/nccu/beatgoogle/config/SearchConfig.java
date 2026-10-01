@@ -4,6 +4,8 @@ import java.nio.file.Path;
 import java.time.Clock;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import tw.edu.nccu.beatgoogle.expand.BackgroundCorpus;
+import tw.edu.nccu.beatgoogle.expand.KeywordExpander;
 import tw.edu.nccu.beatgoogle.fetch.PageFetcher;
 import tw.edu.nccu.beatgoogle.rank.LinkPriority;
 import tw.edu.nccu.beatgoogle.rank.TreeScorer;
@@ -42,9 +44,14 @@ public class SearchConfig {
     }
 
     @Bean
+    KeywordExpander keywordExpander() {
+        return new KeywordExpander(BackgroundCorpus.bundled());
+    }
+
+    @Bean
     GoogleReranker googleReranker(SearchService search, PageFetcher fetcher, LinkPriority linkPriority,
-            TreeScorer scorer, BeatGoogleProperties properties) {
-        return new GoogleReranker(search, fetcher, linkPriority, scorer, properties.search().subPages(),
+            TreeScorer scorer, KeywordExpander expander, BeatGoogleProperties properties) {
+        return new GoogleReranker(search, fetcher, linkPriority, scorer, expander, properties.search().subPages(),
                 properties.search().maxPerSite());
     }
 

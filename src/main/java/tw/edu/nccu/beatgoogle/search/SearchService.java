@@ -15,7 +15,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import tools.jackson.databind.json.JsonMapper;
 import tw.edu.nccu.beatgoogle.model.Keyword;
-import tw.edu.nccu.beatgoogle.model.SearchHit;
 
 /**
  * Searches through the cache first: the same keywords (in any order, Simplified or
@@ -58,13 +57,13 @@ public class SearchService {
         if (cached != null) {
             log.debug("search cache hit: {}", query);
             return new SearchOutcome(cached.query(), cached.locale(), cached.provider(), cached.collectedAt(),
-                    cached.hits(), true);
+                    cached.hits(), true, cached.relatedSearches());
         }
         budget.acquire(purpose);
         log.info("paid search ({}): {}", provider.name(), query);
-        List<SearchHit> hits = provider.search(query, locale);
+        ProviderResult result = provider.search(query, locale);
         SearchOutcome outcome = new SearchOutcome(query, locale, provider.name(), Instant.now(clock).toString(),
-                hits, false);
+                result.hits(), false, result.relatedSearches());
         save(outcome, file);
         return outcome;
     }
@@ -77,7 +76,7 @@ public class SearchService {
     /** Writes an outcome as a {@link SavedSearch} file (also used for {@code eval/search_results/}). */
     public void save(SearchOutcome outcome, Path file) {
         SavedSearch saved = new SavedSearch(outcome.query(), outcome.provider(), outcome.locale(),
-                outcome.collectedAt(), outcome.hits());
+                outcome.collectedAt(), outcome.hits(), outcome.relatedSearches());
         try {
             Path folder = file.toAbsolutePath().getParent();
             Files.createDirectories(folder);

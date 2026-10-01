@@ -12,7 +12,8 @@ import tw.edu.nccu.beatgoogle.model.SearchHit;
  * @param collectedAt when the results were fetched from the provider (ISO-8601)
  * @param hits        the results in Google's order
  * @param fromCache   {@code true} if no paid search was needed
+ * @param relatedSearches Google's "related searches" (for comparison only; may be empty)
  */
 public record SearchOutcome(String query, SearchLocale locale, String provider, String collectedAt,
-        List<SearchHit> hits, boolean fromCache) {
+        List<SearchHit> hits, boolean fromCache, List<String> relatedSearches) {
 }

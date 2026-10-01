@@ -122,6 +122,42 @@ Feeds the final report. One line per design decision; one verification report pe
   SerpApi timeout had stopped the whole run; a missing key or empty budget still stops it.
 - **Replay mode** (`beatgoogle.search.provider=file`, Stage 3): runs searches from the saved
   files, without a key or quota (useful for the report and if the quota runs out).
+- **No word-splitting library for related terms** (Stage 4, user decision). `jieba-analysis`
+  1.0.2 was tried on real sentences: 台積電法說會 → 台積 / 電法 / 說 / 會, 政大資管系 → 政大資 /
+  管系, 機器學習 → 機器 / 學習 (its 2015 mainland dictionary does not know Taiwan terms; a
+  Simplified copy did not help). Instead the top pages define the words: every 2–6-character
+  Chinese string and English word is counted (`HashMap`); strings in ≥ 2 of the 5 top pages
+  are kept; a fragment is dropped when a longer string containing it is almost as frequent
+  (台積 inside 台積電). A prototype on cached pages gave 毛利, 製程, 資本支出, 股價 for
+  `台積電 法說會` and leetcode, tree, queue, graph, 排序 for `資料結構 演算法`.
+- **Background corpus for TF-IDF, stored as a file** (Stage 4): without it, generic words won
+  (使用, 工具, 我們, these, https). Counting the background on every search would be slow, so
+  `--build-background` builds a table of terms found in ≥ 2 of the cached pages
+  (`background-terms.json`, ~2 MB for ~300 pages); unknown terms count as rare.
+- **A site's Google result always keeps one of its 2 places** (Stage 4 test with `jev`, user
+  decision). Two pages found *through* Vercel's Google result (73 and 39 points) took Vercel's
+  2 places, so the Google result itself (35) dropped to 12th, below pages scoring 3. Removing
+  the per-site rule was compared: fine for `jev` (5 sites in the top 10), but for `ai agent` the
+  top 10 became 6 × solulab.com and only 3 sites. Kept the rule and changed which pages keep
+  a site's places: its best search result first, then its best other page. Result: `jev`
+  Vercel's Google result 5th (7 sites, 7 Google results in the top 10); `ai agent` solulab's
+  Google result 2nd (6 sites).
+- **Stage 4 parameters** (Stage 4): top 5 pages (one per site), terms on ≥ 2 of them and
+  3+ times, fragment ratio 0.8, k = 5 related terms, related weight 0.5 (typed keywords 1.0),
+  coverage on typed keywords only, extra search uses the top 2 terms. Chosen to keep the
+  method simple and safe: related terms can re-order on-topic pages but never bring in pages
+  without the user's words.
+- **Keywords cut out of the page text before counting** (Stage 4 real check): 積電法說
+  (臺積電 + 法說會) and 會毛利率 came out as "related terms"; patching each straddle case was
+  not enough, cutting the keywords out removes all of them.
+- **English plurals of keywords dropped, singular/plural pairs counted once** (Stage 4 real
+  check): `agents` was the top term for `ai agent` and pushed agent-heavy pages up; `task`
+  and `tasks` took two slots.
+- **One page per site for learning** (Stage 4 real check): for `binary search tree`, menus
+  repeated on several pages of one site gave "drag", "brian", "holt".
+- **Google's "related searches" stored for comparison** (Stage 4): SerpApi returns them in the
+  same response at no extra cost; they are Google's analysis, not ours, so they are only
+  used to compare against our terms in the report.
 - **`.env` support** (Phase 0): `spring.config.import=optional:file:.env[.properties]`, so a
   local `.env` with `SERPAPI_API_KEY=...` works without exporting environment variables.
 
@@ -458,3 +494,102 @@ first 26).
 **Open decisions for you**
 - Snippet-scored results (pages that block crawlers) get small scores, so they end up low
   even when relevant. I'd keep it and measure in Stage 6.
+
+---
+
+## Stage 4 verification report
+
+**What was built**
+- `dsa/TopK`: top-k with the min-heap (O(n log k)).
+- `expand/TermCounter`: 2–6-character Chinese strings and English words of 3+ letters.
+- `expand/BackgroundCorpus`: how many of N ordinary pages contain each term; built from the
+  page cache with `--build-background` into `src/main/resources/background-terms.json`
+  (433 pages, 240,519 terms, 3.9 MB).
+- `expand/KeywordExpander`: keywords cut out, filters (≥ 2 pages, 3+ times, stopwords,
+  plurals, grammar-character edges, fragments), TF-IDF score, top 5 by heap, overlaps merged.
+- `search/GoogleReranker`: `expand` (learn from the top 5 pages, one per site; re-score with
+  related terms at 0.5, coverage on typed keywords; `rankBefore`) and `extraSearch` (typed
+  query + top 2 terms; new pages with `extraRank`).
+- Providers return Google's related searches too (`ProviderResult`), stored with each search.
+- `GET /api/search?expand=true&extraSearch=true`; README explains the new fields.
+- Stopword lists `stopwords_zh.txt`, `stopwords_en.txt` (incl. web boilerplate).
+
+**Commands to run** (restart the app first)
+```bash
+./mvnw test
+./mvnw spring-boot:run
+
+for q in "台積電 法說會" "機器學習 入門" "ai agent" "郁方 政大"; do
+curl -s -G http://localhost:8080/api/search --data-urlencode "q=$q" --data-urlencode "expand=true" | python3 -c "
+import json,sys; d=json.load(sys.stdin); print(d['query'], '| related:', ', '.join(t['term'] for t in d['relatedTerms']))
+for r in d['results'][:5]: print('  ', r['rank'], '(was %s)' % r['rankBefore'], round(r['score'],1), r['title'][:40])"
+done
+
+# extra search (1 search the first time; already done on this machine, so free here)
+curl -s -G http://localhost:8080/api/search --data-urlencode "q=資料結構 演算法" --data-urlencode "extraSearch=true" \
+  | python3 -c "import json,sys; d=json.load(sys.stdin); print(d['extraQuery']); [print(r['rank'], r['extraRank'], r['title'][:40]) for r in d['results'][:10]]"
+
+# rebuild the background after caching more pages
+./mvnw spring-boot:run -Dspring-boot.run.arguments="--build-background --spring.main.web-application-type=none"
+```
+
+**Expected output** (2026-10-01; from cached searches and pages)
+| query | related terms |
+|---|---|
+| 台積電 法說會 | 製程, 毛利率, 產能, 先進, 展望 |
+| 資料結構 演算法 | leetcode, tree, queue, binary, graph |
+| 機器學習 入門 | tensorflow, 深度學習, 實作, python, numpy |
+| ai agent | execution, actions, logic, autonomous, enterprise |
+| 郁方 政大 | 課程, 教授, acm, 通訊作者, 老師 |
+| binary search tree | course, complete, avl, computer, science |
+
+Effect on the ranking is moderate (by design: related terms count half): e.g. for `郁方 政大`
+the 研討會論文 page moves from 11th to 4th; for `資料結構 演算法` an alrightchiu archive page from
+11th to 5th. With `extraSearch=true`, `資料結構 演算法` sent `資料結構 演算法 leetcode tree` and
+4 new pages entered the top 10 (iThome "[Day 15] 從LeetCode學演算法" 3rd, a HackMD LeetCode
+note 6th, two DSA courses).
+
+**Checked by hand**
+- Every expanded score: e.g. in the test fixture, t1 = 2 (keywords) + 0.5 × (毛利率 1 + 資本支出 1)
+  = 3, moving from 3rd to 2nd; a page with only related terms scores 0.
+- The extra search costs 1 search (budget 30 → 31); repeating it costs 0.
+
+**Test results:** 286 passed, 0 failed (`./mvnw test`, offline).
+
+| Test class | Tests | Covers |
+|---|---|---|
+| TopKTest | 5 | largest first, k > n, k = 0, ties, 300 random runs vs sorting |
+| TermCounterTest | 6 | 2–6-character Chinese strings, repeats, punctuation splits runs, English words, mixed text |
+| BackgroundCorpusTest | 5 | document frequency (≥ 2 pages), rarity weight, save/load, build from the page cache (Simplified + Traditional together), bundled file |
+| KeywordExpanderTest | 11 | topic words beat generic words, no fragments / keywords / single characters / grammar edges, ≥ 2 pages and 3+ times, scores, English, k, too few pages, half-weight keywords, straddling pieces (積電法說), 深度學習 kept, English plurals and singular/plural pairs |
+| GoogleRerankerTest | +8 (22) | a site's Google result keeps one of its 2 places;  related terms learned, rank before and after (hand-computed), related terms alone score 0, no change without expansion, extra search (query, extra ranks, 1 more search), repeated extra search free, one page per site for learning |
+| SerpApiProviderTest, SearchServiceTest, SearchControllerTest | +3 | Google's related searches parsed and cached; `expand=true` JSON |
+| Earlier stages | 248 | unchanged, all passing |
+
+**Test with `jev` after restarting the app** (9 requests, 2 searches):
+| request | result |
+|---|---|
+| `q=jev` | 7 Google results + sub-pages → 21 pages; 31 s first time, 0.1 s cached |
+| `expand=true` | related: typesafe, confidence, threshold, fallback, probability; free |
+| `extraSearch=true` | sent `jev typesafe confidence`; 9 new pages, two "What is Jev?" explainers at #2 and #3 |
+| `refresh=true` | pages downloaded again, no search used |
+| `q=JEV` | same cached search, keyword shown as `JEV` |
+| `expand=maybe`, `q= ，` | HTTP 400 with a clear message |
+
+**Search quota:** 3 searches used in Stage 4 (2 extra searches + 1 new query); 33 used this
+month by our count.
+Filling the page cache with the pages of the 20 evaluation searches used no quota.
+
+**Known limitations**
+- Related terms are only as good as the top pages: off-topic or one-sided top pages teach
+  off-topic or one-sided terms (topic drift; e.g. the law pages Google returned for
+  `Boyer-Moore 演算法`). Stage 6 measures whether expansion helps on average.
+- Short generic words still slip through sometimes (course, computer, science for
+  `binary search tree`); a bigger background table helps (rebuild after caching more pages).
+- The background table is built from our own searches, so it leans toward their topics
+  (e.g. 臺積電 is on 59 of 433 pages).
+- Chinese candidates are character strings, not dictionary words, so a term can be a
+  common phrase rather than a word (先進 instead of 先進製程 when both are frequent).
+- Searches cached before Stage 4 have no Google related searches stored.
+- The first run of a new search can take up to ~60 s when result sites are slow.
+

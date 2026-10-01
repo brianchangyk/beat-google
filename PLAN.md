@@ -15,7 +15,7 @@ on the course's data structures**.
 | **Trees** + traversals (pre-order, post-order) | `model.WebTree`, `model.WebNode` | site score by post-order; printing by pre-order (Stage 2) |
 | **Graph search** (links can form cycles): **best-first search** with a priority queue; BFS order on ties | `rank.SiteCrawler` | building the site tree (Stage 2) |
 | **Hash tables** (`HashMap`, `HashSet`) | everywhere | visited set, keyword counts, term frequencies |
-| **Heap / priority queue** (array-based binary min-heap; reversed comparator = max-heap) | `dsa.MinHeap<T>` | the crawler's frontier: most promising link first (Stage 2); top-k related keywords (Stage 4) |
+| **Heap / priority queue** (array-based binary min-heap; reversed comparator = max-heap) | `dsa.MinHeap<T>`, `dsa.TopK` | the crawler's frontier: most promising link first (Stage 2); top-k related terms (Stage 4) |
 | Lists (`ArrayList`) | models | keyword lists, children of a tree node |
 
 The `dsa` classes (Boyer-Moore, merge sort, min-heap) are hand-written and fully tested. The tree is the project's own
@@ -250,9 +250,11 @@ interface SearchProvider { String name(); List<SearchHit> search(String query, S
    counts half. Google's results are always listed; found pages only if their score is > 0.
 6. Sort with `MergeSort`: highest score first; ties: Google's results first, in Google's
    order, then found pages.
-7. **At most 2 pages per site first** (`beatgoogle.search.max-per-site=2`, 0 = off): walking
-   down the sorted list, a site's 3rd and later pages move below all other sites' pages
-   (still in score order, not removed). Sites are counted by host without `www.`.
+7. **At most 2 pages per site first** (`beatgoogle.search.max-per-site=2`, 0 = off): a site's
+   3rd and later pages move below all other sites' pages (still in score order, not removed).
+   Which 2 stay up: the site's best **search result** (a page Google returned), if it has one,
+   plus its next best page; so pages found *through* a Google result can never push that
+   result itself down. Sites are counted by host without `www.`.
 
 Why one flat list (decided with the user after the `郁方 政大` check): with one score per
 Google result (its tree combined), results from the same site were lifted by shared pages
@@ -285,28 +287,58 @@ saves Google's results for each query in `eval/search_results/serpapi/<id>.json`
 
 ## Stage 4 — Semantic Analysis (80%+)
 
-**Goal:** find related keywords from the top results and use them to improve the ranking.
+**Goal:** learn **related terms** from the best pages of a search and use them to improve the
+ranking (pseudo-relevance feedback), without a dictionary or word-splitting library.
 
-**Algorithm**
-1. Take the top 5 pages after Stage 3.
-2. Split their text into candidate terms: English words (3+ letters) and Chinese words
-   (segmented with `jieba-analysis`, 2+ characters); drop stopwords
-   (`stopwords_en.txt`, `stopwords_zh.txt`) and the original keywords.
-3. Count with a `HashMap`: how many of the 5 pages contain the term, and how often.
-   Keep terms found in at least 2 of the 5 pages; term score = pages × log(1 + count).
-4. Pick the **top 5 terms with a min-heap** of size 5 (`MinHeap` from Stage 2, O(n log k)).
-5. New keyword list = original keywords (weight 1.0) + related terms (weight 0.5).
-   Re-score the pages already fetched (no extra API call), then optionally search once
-   more with the original keywords + the top 2 related terms (1 API call) and merge.
+**Why no word splitter:** `jieba-analysis` (2015, mainland dictionary) was tried on real text
+and split Taiwan terms and names badly (台積電法說會 → 台積 / 電法 / 說 / 會; 政大資管系 →
+政大資 / 管系). Instead, the pages themselves define the words: a real word or name appears
+as the same block of characters again and again across several top pages.
 
-**Output:** related terms with scores, and the re-ranked list.
+**Algorithm** (`/api/search?expand=true`)
+1. Take the **top 5 pages** of the Stage 3 list, **one page per site** (pages we could not
+   read are skipped). One per site, so a site's repeated menus cannot pass step 3.
+2. **Cut the typed keywords out** of each page's normalized text (each occurrence becomes a
+   separator; English keywords only as whole words), so no term can contain, overlap or
+   straddle a keyword (臺積電法說會毛利率 → | | 毛利率).
+3. **Count candidate terms** (`TermCounter`, `HashMap`): every 2–6-character Chinese string
+   and every English word of 3+ letters.
+4. **Filter:** keep terms that appear in **at least 2 of the 5 pages** and **3+ times** in
+   total; drop stopwords and web boilerplate (`stopwords_zh.txt`, `stopwords_en.txt`),
+   plurals of English keywords (`agents` for `agent`), Chinese strings inside a keyword, and
+   Chinese strings that start or end with a grammar character (的, 是, 在, 與, …). Drop a
+   **fragment**: a string is removed if a longer candidate containing it occurs at least 80%
+   as often (台積 inside 台積電).
+5. **Score** (TF-IDF): `pages in the top 5 × ln(1 + count) × ln(N / (1 + background pages))`.
+   The **background** (`BackgroundCorpus`) is a stored table of how many of N ordinary
+   pages contain each term (`src/main/resources/background-terms.json`, built from the page
+   cache with `--build-background`; terms in fewer than 2 background pages count as rare).
+   Common words (使用, 什麼, these) get a low weight; topic words (毛利率, 資本支出) a high one.
+6. **Top 5 terms with the heap** (`dsa.TopK` on `MinHeap`, O(n log k)); of two overlapping
+   terms (毛利 / 毛利率, task / tasks) only the higher-scoring one is kept.
+7. **Re-score the pages we already have** with the typed keywords (weight 1.0) plus the
+   related terms (weight 0.5). **Coverage still counts only the typed keywords**, so a page
+   needs the user's own words to score at all: related terms can never outweigh them.
+   Re-sort with merge sort and the 2-per-site rule; each page shows its rank before.
+8. **Optional extra search** (`&extraSearch=true`, off by default, 1 more SerpApi search):
+   the typed query plus the top 2 related terms; its new results (pages only, no sub-pages)
+   join the list. At most 2 searches per user query.
+
+**Output:** `relatedTerms` (term, pages, count, score), `extraQuery` (if an extra search was
+made), `googleRelatedSearches` (Google's own suggestions, stored for comparison only), and per
+page `rankBefore` (and `extraRank` for pages from the extra search).
+
+**Interface:** `GET /api/search?q=...&expand=true[&extraSearch=true]` (see README for all fields).
+Rebuild the background after caching more pages:
+`./mvnw spring-boot:run -Dspring-boot.run.arguments="--build-background --spring.main.web-application-type=none"`.
 
 **Acceptance criteria**
-- [ ] Top-k tests (matches sorting, ties, k larger than n), using `MinHeap` from Stage 2.
-- [ ] Expansion tests on English and Chinese fixtures where the right related term is
-      known; no stopwords or single characters in the output.
-- [ ] Original keywords are never removed or outweighed.
-- [ ] One search with expansion costs at most 2 API calls.
+- [x] Top-k tests (agrees with sorting, ties, k larger than n), using `MinHeap` from Stage 2.
+- [x] Term extraction tests on English and Chinese fixtures where the right related term is
+      known; no stopwords, single characters or fragments in the output.
+- [x] Typed keywords are never removed or outweighed (a page with only related terms scores 0).
+- [x] One search with expansion costs at most 2 API calls; repeating it costs 0.
+- [x] Real check on 3 cached queries (≥ 1 Chinese): the related terms make sense.
 
 ---
 

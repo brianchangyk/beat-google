@@ -34,7 +34,7 @@ class EvalCollectorTest {
         assertThat(collector.collect(queries, out)).isEqualTo(2);
         assertThat(out.resolve("zh01.json")).exists();
         assertThat(Files.readString(out.resolve("zh01.json"))).contains("\"AI 代理\""); // sent as written
-        assertThat(new FileSearchProvider(out, parser).search("ai agent", SearchLocale.EN)).hasSize(1);
+        assertThat(new FileSearchProvider(out, parser).search("ai agent", SearchLocale.EN).hits()).hasSize(1);
 
         assertThat(collector.collect(queries, out)).isZero(); // files exist: nothing to do
         assertThat(provider.queries).containsExactly("AI 代理", "ai agent");
@@ -56,11 +56,11 @@ class EvalCollectorTest {
             }
 
             @Override
-            public java.util.List<tw.edu.nccu.beatgoogle.model.SearchHit> search(String query, SearchLocale locale) {
+            public ProviderResult search(String query, SearchLocale locale) {
                 if (query.equals("timeout") && slow[0]) {
                     throw new SearchException(SearchException.Kind.FAILED, "could not reach SerpApi: timed out");
                 }
-                return java.util.List.of(new tw.edu.nccu.beatgoogle.model.SearchHit(1, "https://a.tw/", "t", "s"));
+                return ProviderResult.of(java.util.List.of(new tw.edu.nccu.beatgoogle.model.SearchHit(1, "https://a.tw/", "t", "s")));
             }
         };
         SearchService service = new SearchService(flaky,

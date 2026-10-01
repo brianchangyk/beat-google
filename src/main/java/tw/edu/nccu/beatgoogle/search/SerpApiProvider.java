@@ -21,7 +21,8 @@ import tw.edu.nccu.beatgoogle.model.SearchHit;
  * Real Google results through SerpApi's Google Search API
  * ({@code GET https://serpapi.com/search.json?engine=google&q=...&api_key=...}).
  * Taiwan searches use {@code google.com.tw}, {@code gl=tw}, {@code hl=zh-tw}; English searches
- * use {@code google.com}, {@code gl=us}, {@code hl=en}. Results come from {@code organic_results}.
+ * use {@code google.com}, {@code gl=us}, {@code hl=en}. Results come from {@code organic_results};
+ * Google's "related searches" from {@code related_searches} (kept for comparison only).
  * We never scrape Google ourselves.
  */
 public class SerpApiProvider implements SearchProvider {
@@ -50,7 +51,7 @@ public class SerpApiProvider implements SearchProvider {
     }
 
     @Override
-    public List<SearchHit> search(String query, SearchLocale locale) {
+    public ProviderResult search(String query, SearchLocale locale) {
         if (apiKey.isEmpty()) {
             throw new SearchException(SearchException.Kind.NOT_CONFIGURED,
                     "SerpApi key missing: put SERPAPI_API_KEY=... in .env");
@@ -90,7 +91,7 @@ public class SerpApiProvider implements SearchProvider {
         return joined.toString();
     }
 
-    private List<SearchHit> parse(int status, String body) {
+    private ProviderResult parse(int status, String body) {
         JsonNode root;
         try {
             root = json.readTree(body);
@@ -112,7 +113,7 @@ public class SerpApiProvider implements SearchProvider {
         JsonNode results = root.path("organic_results");
         if (!results.isArray()) {
             if (error.isEmpty() || error.contains("hasn't returned any results")) {
-                return List.of(); // Google found nothing
+                return ProviderResult.of(List.of()); // Google found nothing
             }
             throw new SearchException(SearchException.Kind.FAILED, "SerpApi: " + error);
         }
@@ -128,6 +129,13 @@ public class SerpApiProvider implements SearchProvider {
             hits.add(new SearchHit(position, link, result.path("title").asString(""),
                     result.path("snippet").asString("")));
         }
-        return hits;
+        List<String> related = new ArrayList<>();
+        for (JsonNode search : root.path("related_searches")) {
+            String text = search.path("query").asString("");
+            if (!text.isBlank()) {
+                related.add(text);
+            }
+        }
+        return new ProviderResult(hits, related);
     }
 }

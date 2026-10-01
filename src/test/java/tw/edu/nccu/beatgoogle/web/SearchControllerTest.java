@@ -21,6 +21,7 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import tw.edu.nccu.beatgoogle.fetch.PageFetcher;
 import tw.edu.nccu.beatgoogle.model.SearchHit;
+import tw.edu.nccu.beatgoogle.search.ProviderResult;
 import tw.edu.nccu.beatgoogle.search.SearchException;
 import tw.edu.nccu.beatgoogle.search.SearchLocale;
 import tw.edu.nccu.beatgoogle.search.SearchProvider;
@@ -56,13 +57,13 @@ class SearchControllerTest {
                 }
 
                 @Override
-                public List<SearchHit> search(String query, SearchLocale locale) {
+                public ProviderResult search(String query, SearchLocale locale) {
                     if (query.contains("nokey")) {
                         throw new SearchException(SearchException.Kind.NOT_CONFIGURED,
                                 "SerpApi key missing: put SERPAPI_API_KEY=... in .env");
                     }
-                    return List.of(new SearchHit(1, "https://weak.tw/", "弱", "代理"),
-                            new SearchHit(2, "https://strong.tw/", "強", "AI 代理"));
+                    return new ProviderResult(List.of(new SearchHit(1, "https://weak.tw/", "弱", "代理"),
+                            new SearchHit(2, "https://strong.tw/", "強", "AI 代理")), List.of("ai 代理 是什麼"));
                 }
             };
         }
@@ -83,6 +84,7 @@ class SearchControllerTest {
                 .andExpect(jsonPath("$.fromCache").value(false))
                 .andExpect(jsonPath("$.searchesLeft").isNumber())
                 .andExpect(jsonPath("$.googleResults").value(2))
+                .andExpect(jsonPath("$.googleRelatedSearches[0]").value("ai 代理 是什麼"))
                 .andExpect(jsonPath("$.results[0].url").value("https://strong.tw/"))
                 .andExpect(jsonPath("$.results[0].rank").value(1))
                 .andExpect(jsonPath("$.results[0].score").value(8.0))
@@ -102,6 +104,16 @@ class SearchControllerTest {
 
         mvc.perform(get("/api/search").param("q", "代理 AI"))   // same keywords, other order
                 .andExpect(jsonPath("$.fromCache").value(true));
+    }
+
+    @Test
+    void expandAddsRelatedTermsAndRankBefore() throws Exception {
+        // its own query, so it does not share a cache entry with the other tests in this class
+        mvc.perform(get("/api/search").param("q", "AI 代理 機器學習").param("expand", "true"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.relatedTerms").isArray())
+                .andExpect(jsonPath("$.extraQuery").doesNotExist())
+                .andExpect(jsonPath("$.results[0].rankBefore").value(1));
     }
 
     @Test

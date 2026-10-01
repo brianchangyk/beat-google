@@ -10,6 +10,9 @@ import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import tw.edu.nccu.beatgoogle.expand.BackgroundCorpus;
+import tw.edu.nccu.beatgoogle.expand.KeywordExpander;
+import tw.edu.nccu.beatgoogle.expand.RelatedTerm;
 import tw.edu.nccu.beatgoogle.model.SearchHit;
 import tw.edu.nccu.beatgoogle.model.SiteScoreMode;
 import tw.edu.nccu.beatgoogle.rank.LinkPriority;
@@ -22,16 +25,30 @@ import tw.edu.nccu.beatgoogle.text.TextNormalizer;
 
 class GoogleRerankerTest {
 
-    /** Always answers with the same hits. */
-    record FixedProvider(List<SearchHit> hits) implements SearchProvider {
+    /** Answers with the same hits; a query containing an extra term gets {@code extraHits}. Counts calls. */
+    static final class FixedProvider implements SearchProvider {
+        final List<SearchHit> hits;
+        final List<SearchHit> extraHits;
+        final List<String> queries = new ArrayList<>();
+
+        FixedProvider(List<SearchHit> hits) {
+            this(hits, List.of());
+        }
+
+        FixedProvider(List<SearchHit> hits, List<SearchHit> extraHits) {
+            this.hits = hits;
+            this.extraHits = extraHits;
+        }
+
         @Override
         public String name() {
             return "fixed";
         }
 
         @Override
-        public List<SearchHit> search(String query, SearchLocale locale) {
-            return hits;
+        public ProviderResult search(String query, SearchLocale locale) {
+            queries.add(query);
+            return ProviderResult.of(queries.size() == 1 ? hits : extraHits);
         }
     }
 
@@ -47,11 +64,17 @@ class GoogleRerankerTest {
     }
 
     private GoogleReranker reranker(List<SearchHit> hits, FakePageFetcher fetcher, int maxPerSite) {
+        return reranker(new FixedProvider(hits), fetcher, maxPerSite);
+    }
+
+    private GoogleReranker reranker(FixedProvider provider, FakePageFetcher fetcher, int maxPerSite) {
         Clock clock = Clock.fixed(Instant.parse("2026-10-01T00:00:00Z"), ZoneOffset.UTC);
-        SearchService search = new SearchService(new FixedProvider(hits),
+        SearchService search = new SearchService(provider,
                 new QueryBudget(dir.resolve("budget.json"), 100, 0, clock), dir.resolve("search"), clock);
         TreeScorer scorer = new TreeScorer(counter, new PageScorer(3), SiteScoreMode.BEST, 0.1);
-        return new GoogleReranker(search, fetcher, new LinkPriority(counter), scorer, 5, maxPerSite);
+        KeywordExpander expander = new KeywordExpander(BackgroundCorpus.build(List.of(
+                "我們 使用 工具 可以 公司", "我們 使用 工具 可以 公司", "我們 使用 工具 可以 公司", "我們 使用 工具 可以 公司")));
+        return new GoogleReranker(search, fetcher, new LinkPriority(counter), scorer, expander, 5, maxPerSite);
     }
 
     private List<RerankedResult> rerank(List<SearchHit> hits, FakePageFetcher fetcher, String query) {
@@ -226,6 +249,26 @@ class GoogleRerankerTest {
     }
 
     @Test
+    void aSitesGoogleResultAlwaysKeepsOneOfItsTwoPlaces() {
+        // Regression from the real search "jev": two pages found through Vercel's Google result
+        // (73, 39) took Vercel's two places and pushed the Google result itself (35) to the bottom.
+        List<SearchHit> hits = List.of(new SearchHit(1, "https://b.test/", "B", "b"),
+                new SearchHit(2, "https://a.test/g", "A", "a"));
+        FakePageFetcher fetcher = new FakePageFetcher()
+                .html("https://b.test/", "<p>" + "ai ".repeat(5) + "</p>")
+                .html("https://a.test/g", "<p>" + "ai ".repeat(20) + "</p><a href=\"/f1\">1</a><a href=\"/f2\">2</a>")
+                .html("https://a.test/f1", "<title>one</title><p>" + "ai ".repeat(40) + "</p>")
+                .html("https://a.test/f2", "<title>two</title><p>" + "ai ".repeat(30) + "</p>");
+        List<RerankedResult> results = reranker(hits, fetcher, 2)
+                .rerank(parser.parse("ai"), "ai", Purpose.DEVELOPMENT, false).results();
+        assertThat(results).extracting(RerankedResult::url).containsExactly(
+                "https://a.test/f1",   // 40: the site's best other page
+                "https://a.test/g",    // 20: the site's Google result keeps its place
+                "https://b.test/",     // 5: the other site
+                "https://a.test/f2");  // 30: the site's third page moves down instead
+    }
+
+    @Test
     void zeroMeansNoPerSiteLimit() {
         List<RerankedResult> results = reranker(BUSY_HITS, busySite(), 0)
                 .rerank(parser.parse("ai"), "ai", Purpose.DEVELOPMENT, false).results();
@@ -245,6 +288,116 @@ class GoogleRerankerTest {
                 .rerank(parser.parse("ai"), "ai", Purpose.DEVELOPMENT, false).results();
         assertThat(results).extracting(RerankedResult::url)
                 .containsExactly("https://www.c.test/", "https://c.test/1", "https://d.test/", "https://c.test/2");
+    }
+
+    // ---- Stage 4: expansion ------------------------------------------------------------------
+
+    /**
+     * Five Google results about a TSMC investor conference: 毛利率 and 資本支出 appear in most of
+     * them. Google #6 talks about 毛利率 and 資本支出 a lot but never mentions the typed keywords.
+     */
+    private static final List<SearchHit> TSMC_HITS = List.of(
+            new SearchHit(1, "https://t1.test/", "t1", "s"), new SearchHit(2, "https://t2.test/", "t2", "s"),
+            new SearchHit(3, "https://t3.test/", "t3", "s"), new SearchHit(4, "https://t4.test/", "t4", "s"),
+            new SearchHit(5, "https://t5.test/", "t5", "s"), new SearchHit(6, "https://t6.test/", "t6", "s"));
+
+    private static FakePageFetcher tsmcPages() {
+        return new FakePageFetcher()
+                .html("https://t1.test/", "<p>台積電法說會：毛利率創新高，資本支出維持，我們使用工具</p>")
+                .html("https://t2.test/", "<p>台積電法說會重點：台積電毛利率優於預期，資本支出不變</p>")
+                .html("https://t3.test/", "<p>台積電毛利率與先進製程，資本支出持續</p>")
+                .html("https://t4.test/", "<p>法說會：外資看台積電，毛利率</p>")
+                .html("https://t5.test/", "<p>台積電股價上漲，法說會，台積電</p>")
+                .html("https://t6.test/", "<p>毛利率 毛利率 資本支出 資本支出 毛利率</p>");
+    }
+
+    private RerankOutcome expanded(FixedProvider provider, boolean extraSearch) {
+        return reranker(provider, tsmcPages(), 0)
+                .rerank(parser.parse("台積電 法說會"), "台積電 法說會", Purpose.DEVELOPMENT, false, true, extraSearch);
+    }
+
+    @Test
+    void expansionLearnsRelatedTermsFromTheTopPages() {
+        RerankOutcome outcome = expanded(new FixedProvider(TSMC_HITS), false);
+        assertThat(outcome.relatedTerms()).extracting(RelatedTerm::term).startsWith("毛利率").contains("資本支出");
+        assertThat(outcome.relatedTerms()).extracting(RelatedTerm::term).doesNotContain("我們", "使用", "工具");
+    }
+
+    @Test
+    void expansionReRanksAndShowsTheRankBefore() {
+        RerankOutcome outcome = expanded(new FixedProvider(TSMC_HITS), false);
+        assertThat(outcome.results()).allMatch(r -> r.rankBefore() != null);
+        // before: t2 3, t5 3, t1 2, t4 2, t3 0.5, t6 0 (ties in Google's order)
+        // after:  t2 3 + 0.5 x 2 = 4, t1 2 + 0.5 x 2 = 3, t5 3 (no related terms), t4 2.5, t3 1.0, t6 0
+        RerankedResult t1 = byUrl(outcome.results(), "https://t1.test/");
+        assertThat(t1.rankBefore()).isEqualTo(3);
+        assertThat(t1.rank()).isEqualTo(2);            // 毛利率 and 資本支出 moved it up
+        assertThat(t1.score()).isEqualTo(3.0);
+        assertThat(t1.counts()).containsKeys("台積電", "法說會", "毛利率", "資本支出");
+        assertThat(byUrl(outcome.results(), "https://t5.test/").rank()).isEqualTo(3); // was 2
+    }
+
+    @Test
+    void relatedTermsAloneScoreNothing() {
+        RerankedResult t6 = byUrl(expanded(new FixedProvider(TSMC_HITS), false).results(), "https://t6.test/");
+        assertThat(t6.score()).isZero();          // no typed keyword: coverage 0, however many related terms
+        assertThat(t6.coverage()).isZero();
+        assertThat(t6.rank()).isEqualTo(6);       // still listed (it is a Google result), last
+    }
+
+    @Test
+    void relatedTermsAreLearnedFromDifferentSitesOnly() {
+        // Regression from the real search "binary search tree": two pages of one site repeated
+        // the same menu text ("drag", "brian holt") and it came out as a related term.
+        List<SearchHit> hits = List.of(new SearchHit(1, "https://same.test/1", "a", "s"),
+                new SearchHit(2, "https://same.test/2", "b", "s"), new SearchHit(3, "https://x.test/", "c", "s"),
+                new SearchHit(4, "https://y.test/", "d", "s"));
+        FakePageFetcher fetcher = new FakePageFetcher()
+                .html("https://same.test/1", "<p>binary tree node node, menu brian holt drag drag</p>")
+                .html("https://same.test/2", "<p>binary tree node, menu brian holt drag</p>")
+                .html("https://x.test/", "<p>binary tree subtree subtree node</p>")
+                .html("https://y.test/", "<p>binary tree subtree</p>");
+        RerankOutcome outcome = reranker(new FixedProvider(hits), fetcher, 0)
+                .rerank(parser.parse("binary tree"), "binary tree", Purpose.DEVELOPMENT, false, true, false);
+        assertThat(outcome.relatedTerms()).extracting(RelatedTerm::term)
+                .doesNotContain("brian", "holt", "drag", "menu").contains("node", "subtree");
+    }
+
+    @Test
+    void withoutExpansionNothingChanges() {
+        RerankOutcome outcome = reranker(new FixedProvider(TSMC_HITS), tsmcPages(), 0)
+                .rerank(parser.parse("台積電 法說會"), "台積電 法說會", Purpose.DEVELOPMENT, false, false, false);
+        assertThat(outcome.relatedTerms()).isEmpty();
+        assertThat(outcome.results()).allMatch(r -> r.rankBefore() == null);
+        assertThat(outcome.extraQuery()).isNull();
+    }
+
+    @Test
+    void extraSearchUsesTheTypedQueryPlusTwoRelatedTermsAndCostsOneMoreSearch() {
+        List<SearchHit> extra = List.of(new SearchHit(1, "https://new.test/", "new", "s"),
+                new SearchHit(2, "https://t1.test/", "t1 again", "s"));
+        FixedProvider provider = new FixedProvider(TSMC_HITS, extra);
+        RerankOutcome outcome = reranker(provider, tsmcPages().html("https://new.test/",
+                "<p>台積電法說會 毛利率 資本支出 台積電</p>"), 0)
+                .rerank(parser.parse("台積電 法說會"), "台積電 法說會", Purpose.DEVELOPMENT, false, true, true);
+        assertThat(provider.queries).hasSize(2);
+        assertThat(provider.queries.get(1)).startsWith("台積電 法說會 ").contains("毛利率");
+        assertThat(outcome.extraQuery()).isEqualTo(provider.queries.get(1));
+        RerankedResult fresh = byUrl(outcome.results(), "https://new.test/");
+        assertThat(fresh.extraRank()).isEqualTo(1);
+        assertThat(fresh.googleRank()).isNull();
+        assertThat(fresh.rankBefore()).isNull();              // it was not in the list before
+        assertThat(byUrl(outcome.results(), "https://t1.test/").extraRank()).isEqualTo(2); // also found again
+        assertThat(outcome.results().stream().filter(r -> r.url().equals("https://t1.test/"))).hasSize(1);
+    }
+
+    @Test
+    void repeatingAnExpandedSearchCostsNothing() {
+        FixedProvider provider = new FixedProvider(TSMC_HITS, List.of());
+        GoogleReranker reranker = reranker(provider, tsmcPages(), 0);
+        reranker.rerank(parser.parse("台積電 法說會"), "台積電 法說會", Purpose.DEVELOPMENT, false, true, true);
+        reranker.rerank(parser.parse("台積電 法說會"), "台積電 法說會", Purpose.DEVELOPMENT, false, true, true);
+        assertThat(provider.queries).hasSize(2); // both searches came from the cache the second time
     }
 
     @Test

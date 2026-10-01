@@ -21,9 +21,9 @@ class FileSearchProviderTest {
 
     @Test
     void findsSavedResultsByEquivalentQuery() throws Exception {
-        assertThat(provider().search("代理 机器学习", SearchLocale.ZH_TW))
+        assertThat(provider().search("代理 机器学习", SearchLocale.ZH_TW).hits())
                 .extracting(SearchHit::url).containsExactly("https://a.tw/", "https://b.tw/");
-        assertThat(provider().search("AI Agent", SearchLocale.EN)).hasSize(1);
+        assertThat(provider().search("AI Agent", SearchLocale.EN).hits()).hasSize(1);
     }
 
     @Test

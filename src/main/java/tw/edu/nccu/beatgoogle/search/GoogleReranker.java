@@ -7,16 +7,18 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeSet;
+import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import tw.edu.nccu.beatgoogle.dsa.MergeSort;
+import tw.edu.nccu.beatgoogle.expand.KeywordExpander;
+import tw.edu.nccu.beatgoogle.expand.RelatedTerm;
 import tw.edu.nccu.beatgoogle.fetch.FetchOptions;
 import tw.edu.nccu.beatgoogle.fetch.PageFetcher;
 import tw.edu.nccu.beatgoogle.fetch.UrlNormalizer;
 import tw.edu.nccu.beatgoogle.model.Keyword;
-import tw.edu.nccu.beatgoogle.model.KeywordCount;
 import tw.edu.nccu.beatgoogle.model.SearchHit;
 import tw.edu.nccu.beatgoogle.model.WebNode;
 import tw.edu.nccu.beatgoogle.model.WebPage;
@@ -25,9 +27,10 @@ import tw.edu.nccu.beatgoogle.rank.LinkPriority;
 import tw.edu.nccu.beatgoogle.rank.PageScorer;
 import tw.edu.nccu.beatgoogle.rank.SiteCrawler;
 import tw.edu.nccu.beatgoogle.rank.TreeScorer;
+import tw.edu.nccu.beatgoogle.rank.TreeScorer.PageScore;
 
 /**
- * Stage 3: gets Google's results and ranks them together with the pages they lead to.
+ * Stage 3 (+ Stage 4): gets Google's results and ranks them together with the pages they lead to.
  *
  * <ol>
  *   <li>Search (through the cache and the budget) → Google's results.</li>
@@ -37,31 +40,40 @@ import tw.edu.nccu.beatgoogle.rank.TreeScorer;
  *   <li>All pages of all trees go into one list; a page that appears in several trees (e.g.
  *       a site's homepage) is listed once (hash map by normalized URL).</li>
  *   <li>Each page: {@code score = own score × keyword coverage}, so a page with only some of
- *       the keywords cannot win. Google's results are always listed; found pages only if
- *       their score is above 0.</li>
+ *       the keywords cannot win. Search results are always listed; found pages only if their
+ *       score is above 0.</li>
  *   <li>Merge sort: highest score first; ties: Google's results first, in Google's order.</li>
- *   <li>At most {@code maxPerSite} pages per site come first; a site's further pages move
- *       below all other sites' pages (not removed), so one site cannot fill the top.</li>
+ *   <li>At most {@code maxPerSite} pages per site come first, and a site's Google result is
+ *       always one of them; a site's further pages move below all other sites' pages (not
+ *       removed), so one site cannot fill the top.</li>
+ *   <li>Stage 4 ({@code expand}): learn related terms from the top 5 readable pages, one per
+ *       site ({@link KeywordExpander}), score again with them at weight 0.5 (coverage still counts
+ *       only the typed keywords), and sort again. With {@code extraSearch}, Google is asked once
+ *       more with the typed query + the top 2 related terms; its new pages join the list.</li>
  * </ol>
  */
 public class GoogleReranker {
 
     private static final int THREADS = 5;
+    private static final int EXPANSION_PAGES = 5;
+    private static final int RELATED_TERMS = 5;
+    private static final int EXTRA_SEARCH_TERMS = 2;
     static final String EMPTY_PAGE = "empty page (JavaScript-only or blocked)";
 
     private static final Comparator<RerankedResult> ORDER = Comparator
             .comparingDouble(RerankedResult::score).reversed()
             .thenComparing(r -> r.googleRank() == null)                         // Google results first
             .thenComparingInt(r -> r.googleRank() == null ? Integer.MAX_VALUE : r.googleRank())
+            .thenComparingInt(r -> r.extraRank() == null ? Integer.MAX_VALUE : r.extraRank())
             .thenComparing(RerankedResult::url);
 
     /** A page while the list is being built. */
     private static final class Entry {
         final String url;
+        WebPage page;        // what is scored: the fetched page, or Google's title + snippet
         String title;
-        Map<String, KeywordCount> counts;
-        double ownScore;
         Integer googleRank;
+        Integer extraRank;
         String snippet = "";
         String fetchError;
         final TreeSet<Integer> foundVia = new TreeSet<>();
@@ -72,8 +84,10 @@ public class GoogleReranker {
     }
 
     private final SearchService search;
+    private final PageFetcher fetcher;
     private final SiteCrawler crawler;
     private final TreeScorer scorer;
+    private final KeywordExpander expander;
     private final int maxPerSite;
 
     /**
@@ -81,44 +95,74 @@ public class GoogleReranker {
      * @param maxPerSite how many pages of one site may come before other sites' pages (0 = no limit)
      */
     public GoogleReranker(SearchService search, PageFetcher fetcher, LinkPriority linkPriority,
-            TreeScorer scorer, int subPages, int maxPerSite) {
+            TreeScorer scorer, KeywordExpander expander, int subPages, int maxPerSite) {
         this.search = search;
+        this.fetcher = fetcher;
         this.crawler = new SiteCrawler(fetcher, linkPriority, 1, subPages + 1);
         this.scorer = scorer;
+        this.expander = expander;
         this.maxPerSite = maxPerSite;
+    }
+
+    /** Stage 3: search and rank, without expansion. */
+    public RerankOutcome rerank(List<Keyword> keywords, String query, Purpose purpose, boolean refresh) {
+        return rerank(keywords, query, purpose, refresh, false, false);
     }
 
     /**
      * Searches and ranks.
      *
-     * @param query   the query as the user typed it (sent to Google unchanged)
-     * @param refresh download the pages again instead of using the page cache (the search itself
-     *                always comes from the cache when possible, to save the quota)
+     * @param query       the query as the user typed it (sent to Google unchanged)
+     * @param refresh     download the pages again instead of using the page cache (searches
+     *                    always come from the cache when possible, to save the quota)
+     * @param expand      Stage 4: learn related terms and rank again with them
+     * @param extraSearch Stage 4: also search once more with the top related terms (implies {@code expand})
      */
-    public RerankOutcome rerank(List<Keyword> keywords, String query, Purpose purpose, boolean refresh) {
+    public RerankOutcome rerank(List<Keyword> keywords, String query, Purpose purpose, boolean refresh,
+            boolean expand, boolean extraSearch) {
+        FetchOptions options = FetchOptions.forKeywords(keywords, refresh);
         SearchOutcome outcome = search.search(keywords, query, purpose);
         Map<String, List<SearchHit>> results = groupByUrl(outcome.hits());
-        Map<String, WebTree> trees = crawlAll(results, keywords, FetchOptions.forKeywords(keywords, refresh));
+        Map<String, Entry> pages = collectPages(results, crawlAll(results, keywords, options));
 
+        List<RerankedResult> before = rank(pages, keywords, keywords, Map.of());
+        if (!expand && !extraSearch) {
+            return new RerankOutcome(outcome, results.size(), before, List.of(), null);
+        }
+
+        // the best readable pages, one per site: a site's repeated menus must not count as "several pages"
+        List<WebPage> topPages = new ArrayList<>();
+        java.util.Set<String> sites = new java.util.HashSet<>();
+        for (RerankedResult r : before) {
+            if (topPages.size() < EXPANSION_PAGES && r.fetchError() == null && sites.add(site(r.url()))) {
+                topPages.add(pages.get(UrlNormalizer.normalize(r.url())).page);
+            }
+        }
+        List<RelatedTerm> related = expander.expandPages(topPages, keywords, RELATED_TERMS);
+        String extraQuery = null;
+        if (extraSearch && !related.isEmpty()) {
+            extraQuery = addExtraSearch(pages, keywords, query, related, purpose, options);
+        }
+
+        Map<String, Integer> rankBefore = new HashMap<>();
+        before.forEach(r -> rankBefore.put(r.url(), r.rank()));
+        List<RerankedResult> after = rank(pages, KeywordExpander.withRelated(keywords, related), keywords, rankBefore);
+        return new RerankOutcome(outcome, results.size(), after, related, extraQuery);
+    }
+
+    /** All pages of all trees, each once: Google's results first, then the pages found through them. */
+    private Map<String, Entry> collectPages(Map<String, List<SearchHit>> results, Map<String, WebTree> trees) {
         Map<String, Entry> pages = new LinkedHashMap<>();
         // pass 1: Google's results (so a result that is also another result's sub-page keeps its rank)
         for (Map.Entry<String, List<SearchHit>> result : results.entrySet()) {
             SearchHit hit = result.getValue().get(0);
-            WebTree tree = trees.get(result.getKey());
-            String error = unusable(tree.getRoot().getPage());
-            if (error != null) {
-                tree = snippetTree(hit);
-                trees.put(result.getKey(), tree);
-            }
-            scorer.scorePages(tree, keywords);
-            WebNode root = tree.getRoot();
+            WebPage page = trees.get(result.getKey()).getRoot().getPage();
             Entry entry = pages.computeIfAbsent(result.getKey(), Entry::new);
-            entry.title = error != null || root.getPage().title().isBlank() ? hit.title() : root.getPage().title();
-            entry.counts = root.getCounts();
-            entry.ownScore = root.getOwnScore();
+            entry.fetchError = unusable(page);
+            entry.page = entry.fetchError != null ? snippetPage(hit) : page;
+            entry.title = entry.fetchError != null || page.title().isBlank() ? hit.title() : page.title();
             entry.googleRank = hit.rank();
             entry.snippet = hit.snippet();
-            entry.fetchError = error;
             result.getValue().forEach(h -> entry.foundVia.add(h.rank()));
         }
         // pass 2: the pages found through them
@@ -131,21 +175,66 @@ public class GoogleReranker {
                 }
                 Entry entry = pages.computeIfAbsent(url, Entry::new);
                 entry.foundVia.add(via);
-                if (entry.counts == null) {
+                if (entry.page == null) {
+                    entry.page = node.getPage();
                     entry.title = node.getPage().title();
-                    entry.counts = node.getCounts();
-                    entry.ownScore = node.getOwnScore();
                 }
             }
         }
+        return pages;
+    }
 
+    /** Stage 4 extra search: adds its results to {@code pages}; returns the query that was sent. */
+    private String addExtraSearch(Map<String, Entry> pages, List<Keyword> keywords, String query,
+            List<RelatedTerm> related, Purpose purpose, FetchOptions options) {
+        List<Keyword> extraKeywords = new ArrayList<>(keywords);
+        StringBuilder extraQuery = new StringBuilder(query == null ? "" : query.strip());
+        for (RelatedTerm term : related.subList(0, Math.min(EXTRA_SEARCH_TERMS, related.size()))) {
+            extraKeywords.add(new Keyword(term.term()));
+            extraQuery.append(' ').append(term.term());
+        }
+        SearchOutcome extra = search.search(extraKeywords, extraQuery.toString(), purpose);
+        Map<String, List<SearchHit>> hits = groupByUrl(extra.hits());
+        Map<String, Callable<WebPage>> toFetch = new LinkedHashMap<>();
+        for (String url : hits.keySet()) {
+            if (!pages.containsKey(url)) {
+                toFetch.put(url, () -> fetcher.fetch(url, options)); // new pages only, no sub-pages
+            }
+        }
+        Map<String, WebPage> fetched = runAll(toFetch);
+        for (Map.Entry<String, List<SearchHit>> result : hits.entrySet()) {
+            SearchHit hit = result.getValue().get(0);
+            Entry entry = pages.get(result.getKey());
+            if (entry == null) {
+                WebPage page = fetched.get(result.getKey());
+                entry = new Entry(result.getKey());
+                entry.fetchError = unusable(page);
+                entry.page = entry.fetchError != null ? snippetPage(hit) : page;
+                entry.title = entry.fetchError != null || page.title().isBlank() ? hit.title() : page.title();
+                entry.snippet = hit.snippet();
+                pages.put(result.getKey(), entry);
+            }
+            if (entry.extraRank == null) {
+                entry.extraRank = hit.rank();
+            }
+        }
+        return extraQuery.toString();
+    }
+
+    /**
+     * Scores every page with {@code scoring} (coverage only with the typed {@code keywords}),
+     * sorts with merge sort and the per-site rule, and numbers the list.
+     */
+    private List<RerankedResult> rank(Map<String, Entry> pages, List<Keyword> scoring, List<Keyword> keywords,
+            Map<String, Integer> rankBefore) {
         List<RerankedResult> unsorted = new ArrayList<>();
         for (Entry e : pages.values()) {
-            double coverage = PageScorer.coverage(e.counts, keywords);
-            double score = e.ownScore * coverage;
-            if (e.googleRank != null || score > 0) {
-                unsorted.add(new RerankedResult(0, e.url, e.title, score, e.ownScore, coverage, e.counts,
-                        e.googleRank, List.copyOf(e.foundVia), e.snippet, e.fetchError));
+            PageScore page = scorer.scorePage(e.page, scoring);
+            double coverage = PageScorer.coverage(page.counts(), keywords);
+            double score = page.ownScore() * coverage;
+            if (e.googleRank != null || e.extraRank != null || score > 0) {
+                unsorted.add(new RerankedResult(0, e.url, e.title, score, page.ownScore(), coverage, page.counts(),
+                        e.googleRank, List.copyOf(e.foundVia), e.snippet, e.fetchError, null, e.extraRank));
             }
         }
         List<RerankedResult> sorted = limitPerSite(MergeSort.sort(unsorted, ORDER));
@@ -153,29 +242,49 @@ public class GoogleReranker {
         for (int i = 0; i < sorted.size(); i++) {
             RerankedResult r = sorted.get(i);
             ranked.add(new RerankedResult(i + 1, r.url(), r.title(), r.score(), r.ownScore(), r.coverage(),
-                    r.counts(), r.googleRank(), r.foundVia(), r.snippet(), r.fetchError()));
+                    r.counts(), r.googleRank(), r.foundVia(), r.snippet(), r.fetchError(),
+                    rankBefore.get(r.url()), r.extraRank()));
         }
-        return new RerankOutcome(outcome, results.size(), ranked);
+        return ranked;
     }
 
     /**
-     * Keeps the score order, but each site's pages after the first {@code maxPerSite} move to
-     * the end (still in score order). Sites are counted by host without {@code www.}.
+     * Keeps the score order, but each site may have only {@code maxPerSite} pages before the
+     * other sites' pages; its further pages move to the end (still in score order). Which pages
+     * keep a site's places: its best search result (a page Google returned), if it has one, and
+     * then its best other pages. So a site's found sub-pages can never push down the page Google
+     * actually listed. Sites are counted by host without {@code www.}.
      */
     private List<RerankedResult> limitPerSite(List<RerankedResult> sorted) {
         if (maxPerSite <= 0) {
             return sorted;
         }
-        Map<String, Integer> perSite = new HashMap<>();
+        Map<String, List<RerankedResult>> bySite = new LinkedHashMap<>();
+        for (RerankedResult result : sorted) {
+            bySite.computeIfAbsent(site(result.url()), k -> new ArrayList<>()).add(result); // each in score order
+        }
+        java.util.Set<RerankedResult> keep = new java.util.HashSet<>();
+        for (List<RerankedResult> pagesOfSite : bySite.values()) {
+            pagesOfSite.stream().filter(GoogleReranker::isSearchResult).findFirst().ifPresent(keep::add);
+            for (RerankedResult result : pagesOfSite) {
+                if (keep.stream().filter(k -> site(k.url()).equals(site(result.url()))).count() >= maxPerSite) {
+                    break;
+                }
+                keep.add(result);
+            }
+        }
         List<RerankedResult> first = new ArrayList<>();
         List<RerankedResult> later = new ArrayList<>();
         for (RerankedResult result : sorted) {
-            String site = site(result.url());
-            int count = perSite.merge(site, 1, Integer::sum);
-            (count <= maxPerSite ? first : later).add(result);
+            (keep.contains(result) ? first : later).add(result);
         }
         first.addAll(later);
         return first;
+    }
+
+    /** A page the search engine returned (Google's results, or the extra search's). */
+    private static boolean isSearchResult(RerankedResult result) {
+        return result.googleRank() != null || result.extraRank() != null;
     }
 
     private static String site(String url) {
@@ -209,29 +318,36 @@ public class GoogleReranker {
         return null;
     }
 
-    /** A one-node tree holding Google's title and snippet in place of the page. */
-    private static WebTree snippetTree(SearchHit hit) {
-        return new WebTree(new WebNode(new WebPage(hit.url(), hit.url(), 0, hit.title(), hit.snippet(), List.of(), null), 0));
+    /** Google's title and snippet in place of a page we could not read. */
+    private static WebPage snippetPage(SearchHit hit) {
+        return new WebPage(hit.url(), hit.url(), 0, hit.title(), hit.snippet(), List.of(), null);
     }
 
     private Map<String, WebTree> crawlAll(Map<String, List<SearchHit>> results, List<Keyword> keywords,
             FetchOptions options) {
-        Map<String, Future<WebTree>> futures = new LinkedHashMap<>();
+        Map<String, Callable<WebTree>> tasks = new LinkedHashMap<>();
+        for (String url : results.keySet()) {
+            tasks.put(url, () -> crawler.crawl(url, keywords, options));
+        }
+        return runAll(tasks);
+    }
+
+    /** Runs the tasks on {@value #THREADS} threads and returns their results by key, in order. */
+    private static <T> Map<String, T> runAll(Map<String, Callable<T>> tasks) {
+        Map<String, Future<T>> futures = new LinkedHashMap<>();
         ExecutorService pool = Executors.newFixedThreadPool(THREADS);
         try {
-            for (String url : results.keySet()) {
-                futures.put(url, pool.submit(() -> crawler.crawl(url, keywords, options)));
+            tasks.forEach((key, task) -> futures.put(key, pool.submit(task)));
+            Map<String, T> done = new LinkedHashMap<>();
+            for (Map.Entry<String, Future<T>> entry : futures.entrySet()) {
+                done.put(entry.getKey(), entry.getValue().get());
             }
-            Map<String, WebTree> trees = new LinkedHashMap<>();
-            for (Map.Entry<String, Future<WebTree>> entry : futures.entrySet()) {
-                trees.put(entry.getKey(), entry.getValue().get());
-            }
-            return trees;
+            return done;
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            throw new IllegalStateException("interrupted while crawling", e);
+            throw new IllegalStateException("interrupted while fetching", e);
         } catch (ExecutionException e) {
-            throw new IllegalStateException("crawl failed unexpectedly", e.getCause());
+            throw new IllegalStateException("fetch failed unexpectedly", e.getCause());
         } finally {
             pool.shutdownNow();
         }

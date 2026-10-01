@@ -3,10 +3,8 @@ package tw.edu.nccu.beatgoogle.search;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.List;
 import java.util.stream.Stream;
 import tools.jackson.databind.json.JsonMapper;
-import tw.edu.nccu.beatgoogle.model.SearchHit;
 import tw.edu.nccu.beatgoogle.text.QueryParser;
 
 /**
@@ -31,14 +29,14 @@ public class FileSearchProvider implements SearchProvider {
     }
 
     @Override
-    public List<SearchHit> search(String query, SearchLocale locale) {
+    public ProviderResult search(String query, SearchLocale locale) {
         String wanted = SearchKeys.keywordKey(parser.parse(query));
         try (Stream<Path> files = Files.isDirectory(dir) ? Files.list(dir) : Stream.empty()) {
             for (Path file : files.filter(f -> f.toString().endsWith(".json")).sorted().toList()) {
                 SavedSearch saved = read(file);
                 if (saved != null && saved.query() != null
                         && SearchKeys.keywordKey(parser.parse(saved.query())).equals(wanted)) {
-                    return saved.hits();
+                    return new ProviderResult(saved.hits(), saved.relatedSearches());
                 }
             }
         } catch (IOException e) {

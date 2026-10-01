@@ -46,10 +46,17 @@ class SerpApiProviderTest {
     @Test
     void parsesOrganicResults() {
         answer(200, "en_ok.json");
-        List<SearchHit> hits = provider("secret").search("ai agent", SearchLocale.EN);
+        List<SearchHit> hits = provider("secret").search("ai agent", SearchLocale.EN).hits();
         assertThat(hits).extracting(SearchHit::rank).containsExactly(1, 2, 3); // the result without a link is skipped
         assertThat(hits.get(0)).isEqualTo(new SearchHit(1, "https://aws.amazon.com/what-is/ai-agents/",
                 "What are AI Agents?", "An AI agent is a software program that can interact with its environment."));
+    }
+
+    @Test
+    void readsGooglesRelatedSearches() {
+        answer(200, "en_ok.json");
+        assertThat(provider("secret").search("ai agent", SearchLocale.EN).relatedSearches())
+                .containsExactly("ai agent examples", "ai agents list");
     }
 
     @Test
@@ -63,7 +70,9 @@ class SerpApiProviderTest {
     @Test
     void chineseQueryAndTaiwanLocale() {
         answer(200, "zh_ok.json");
-        List<SearchHit> hits = provider("secret").search("AI 代理", SearchLocale.ZH_TW);
+        ProviderResult result = provider("secret").search("AI 代理", SearchLocale.ZH_TW);
+        List<SearchHit> hits = result.hits();
+        assertThat(result.relatedSearches()).isEmpty(); // this response has none
         assertThat(sentQuery()).contains("q=AI 代理", "google_domain=google.com.tw", "gl=tw", "hl=zh-tw");
         assertThat(hits).extracting(SearchHit::title).containsExactly("什麼是 AI 代理程式？", "AI 代理 - iThome");
         assertThat(hits.get(1).url()).isEqualTo("https://www.ithome.com.tw/tags/ai代理");
@@ -72,7 +81,7 @@ class SerpApiProviderTest {
     @Test
     void noResultsIsAnEmptyListNotAnError() {
         answer(200, "no_results.json");
-        assertThat(provider("secret").search("zzzzqqq", SearchLocale.EN)).isEmpty();
+        assertThat(provider("secret").search("zzzzqqq", SearchLocale.EN).hits()).isEmpty();
     }
 
     @Test

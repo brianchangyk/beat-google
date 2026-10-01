@@ -14,7 +14,7 @@ Read `PLAN.md` for specs and `TODO.md` for the task list before starting any wor
 ## Stack
 - Java 17, Maven (use the wrapper `./mvnw`), Spring Boot 4.1 (Spring Web MVC, Thymeleaf)
 - `jsoup` (HTTP fetching + HTML parsing, charset detection incl. Big5/GBK)
-- `opencc4j` (Simplified → Traditional Chinese with Taiwan phrases: `ZhTwConverterUtil`), `jieba-analysis` (Chinese word segmentation, Stage 4 only)
+- `opencc4j` (Simplified → Traditional Chinese with Taiwan phrases: `ZhTwConverterUtil`); no word-splitting library (Stage 4 finds terms from the pages themselves)
 - Jackson (JSON, comes with Spring Boot)
 - JUnit 5 + AssertJ + Spring `MockMvc` (all in `spring-boot-starter-test`)
 - No database: caches are plain files under `cache/` (gitignored)
@@ -31,9 +31,9 @@ beat-google/
 │   ├── fetch/      # PageFetcher interface, JsoupPageFetcher, CachedPageFetcher, RobotsRules
 │   ├── rank/       # WordCounter, PageScorer, PageRanker (Stage 1), SiteCrawler, SiteRanker (Stage 2)
 │   ├── search/     # SearchProvider, SerpApiProvider, FileSearchProvider, QueryBudget (Stage 3)
-│   ├── expand/     # KeywordExpander (Stage 4)
+│   ├── expand/     # TermCounter, BackgroundCorpus, KeywordExpander (Stage 4)
 │   └── web/        # REST controllers + Thymeleaf page controller (Stage 5)
-├── src/main/resources/    # application.properties, templates/, static/, stopwords
+├── src/main/resources/    # application.properties, templates/, static/, stopwords, background-terms.json
 ├── src/test/java/...      # JUnit tests, mirrors main packages
 ├── src/test/resources/fixtures/   # saved HTML (en, zh-Hant, zh-Hans, Big5) and search JSON
 ├── eval/                  # NOTES.md, queries, saved search results, LLM answers, results
@@ -59,7 +59,7 @@ curl -G http://localhost:8080/api/search --data-urlencode "q=AI 代理"     # us
 2. **Tests first.** For each class: write the JUnit test (and fixtures) first, then the
    code, then run `./mvnw test` and fix every failure before reporting.
 3. **Course DSA are hand-written.** The structures in `PLAN.md` §1 (Boyer-Moore matching, merge
-   sort, min-heap, the web tree and its traversals, best-first/BFS crawl) are implemented in
+   sort, min-heap and top-k, the web tree and its traversals, best-first/BFS crawl) are implemented in
    the project, not replaced by library calls (`Collections.sort`, `PriorityQueue`,
    `String.indexOf` for keyword counting). Ordinary `ArrayList`, `HashMap`, `HashSet`,
    `ArrayDeque` from `java.util` are fine. Each hand-written structure has its own tests.
