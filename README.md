@@ -9,6 +9,8 @@ Spring Boot web application. The core logic is built from the course's data stru
 Traditional Chinese, Simplified Chinese, English and mixed queries are supported.
 
 > Status: **Stage 5 (web page and deployment)**. See `TODO.md` for progress and `PLAN.md` for the specs.
+>
+> **How everything works** (with diagrams): [`docs/HOW_IT_WORKS.md`](docs/HOW_IT_WORKS.md)
 
 ## Requirements
 - Java 17+ (the Maven wrapper downloads Maven itself)
