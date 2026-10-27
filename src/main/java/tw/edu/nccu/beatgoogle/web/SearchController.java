@@ -19,6 +19,7 @@ import tw.edu.nccu.beatgoogle.search.QueryBudget;
 import tw.edu.nccu.beatgoogle.search.RerankOutcome;
 import tw.edu.nccu.beatgoogle.search.RerankedResult;
 import tw.edu.nccu.beatgoogle.search.SearchLocale;
+import tw.edu.nccu.beatgoogle.search.Topic;
 import tw.edu.nccu.beatgoogle.text.QueryParser;
 
 /** Stage 3 API: Google's results and the pages they lead to, in one list ranked by our score. */
@@ -29,9 +30,12 @@ public class SearchController {
 
     /** The search that was made, the related terms (Stage 4) and the ranked pages. */
     public record SearchResponse(
-            @Schema(description = "What was sent to Google, exactly as typed (for a cached search: the first wording)")
+            @Schema(description = "What was sent to Google: as typed, plus the topic (for a cached search: the first wording)")
             String query,
-            @Schema(description = "Your keywords: display = as typed, text = matching form, weight") List<Keyword> keywords,
+            @Schema(description = "Your keywords (and the topic): display = as typed, text = matching form, weight")
+            List<Keyword> keywords,
+            @Schema(description = "The site's topic, added to every search (e.g. 職涯); null if there is none")
+            String topic,
             @Schema(description = "ZH_TW = google.com.tw (any keyword with Chinese), EN = google.com") SearchLocale locale,
             @Schema(description = "true = no paid search was needed (searched before, or a saved search)") boolean fromCache,
             @Schema(description = "Paid searches still allowed now (the smaller of today and this month)") int searchesLeft,
@@ -78,11 +82,13 @@ public class SearchController {
     private final QueryParser parser;
     private final GoogleReranker reranker;
     private final QueryBudget budget;
+    private final Topic topic;
 
-    public SearchController(QueryParser parser, GoogleReranker reranker, QueryBudget budget) {
+    public SearchController(QueryParser parser, GoogleReranker reranker, QueryBudget budget, Topic topic) {
         this.parser = parser;
         this.reranker = reranker;
         this.budget = budget;
+        this.topic = topic;
     }
 
     /**
@@ -93,7 +99,7 @@ public class SearchController {
     @GetMapping("/search")
     @Operation(summary = "Search Google and re-rank the results",
             description = "Gets Google's results through SerpApi, adds each result's 5 most promising same-site pages, "
-                    + "and ranks all pages by score = keyword score × keyword coverage (at most 2 pages per site first). "
+                    + "and ranks all pages by score = keyword score × keyword coverage. The site's topic (e.g. 職涯) is added to every query (at most 2 pages per site first). "
                     + "A new query uses 1 search (2 with extraSearch); repeating it is free. "
                     + "Errors: 400 bad input, 429 no searches left, 502 SerpApi failed, 503 no API key.")
     public SearchResponse search(
@@ -107,9 +113,11 @@ public class SearchController {
             @RequestParam(defaultValue = "false") boolean extraSearch,
             @Parameter(description = "Download the pages again instead of using the page cache (never pays for a search)")
             @RequestParam(defaultValue = "false") boolean refresh) {
-        List<Keyword> keywords = RequestInputs.keywords(parser, q);
-        RerankOutcome outcome = reranker.rerank(keywords, q, Purpose.DEVELOPMENT, refresh, expand, extraSearch);
-        return new SearchResponse(outcome.search().query(), keywords, outcome.search().locale(),
+        Topic.Applied applied = topic.apply(RequestInputs.keywords(parser, q), q);
+        RerankOutcome outcome = reranker.rerank(applied.keywords(), applied.query(), Purpose.DEVELOPMENT, refresh,
+                expand, extraSearch);
+        return new SearchResponse(outcome.search().query(), applied.keywords(),
+                applied.topic() == null ? null : applied.topic().display(), outcome.search().locale(),
                 outcome.search().fromCache(), budget.remaining(Purpose.DEVELOPMENT), budget.remainingToday(),
                 outcome.googleResults(),
                 outcome.relatedTerms(), outcome.extraQuery(), outcome.search().relatedSearches(),

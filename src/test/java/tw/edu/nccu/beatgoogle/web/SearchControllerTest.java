@@ -36,6 +36,8 @@ class SearchControllerTest {
         Path dir = Files.createTempDirectory("beatgoogle-test-cache");
         registry.add("beatgoogle.cache-dir", dir::toString);
         registry.add("beatgoogle.search.seed-dir", () -> ""); // no saved searches: every new query is "paid"
+        registry.add("beatgoogle.topic.zh", () -> ""); // topic tests: SearchTopicTest
+        registry.add("beatgoogle.topic.en", () -> "");
     }
 
     @TestConfiguration

@@ -102,16 +102,34 @@ Legend: **[T]** test first, **[M]** manual check, **[D]** decision to record in 
 - [x] `Dockerfile`, `.dockerignore`, `render.yaml` (Render blueprint)
 - [x] **[M]** Container tested locally (512 MB limit: page and Swagger 200, URL APIs 404, saved search free, 362 MB used)
 - [x] README: run, Swagger, page, settings (daily limit, demo reserve, URL APIs), deploy steps
-- [ ] **[M]** User: push to GitHub (private repo), create the Render web service, set `SERPAPI_API_KEY`; URL in README
+- [x] **[M]** User: push to GitHub (private repo), create the Render web service, set `SERPAPI_API_KEY`; URL in README (https://beat-google.onrender.com)
 - [ ] **[M]** Test the deployed page from a clean browser and a phone with random English and Chinese keywords
 
 ### 🛑 Gate 5 — Publish
 
+## Change request — Site topic (職涯)
+- [x] **[D]** Decisions (user): topic 職涯, English-only queries get `career`; saved evaluation searches no longer used as free answers and not collected again
+- [x] `search.Topic`: adds the topic to keywords and query, not twice, language from the typed keywords, weight **[T]** (incl. Simplified 职涯, English whole word)
+- [x] Settings `beatgoogle.topic.zh/en/weight` (Chinese as `\u` escapes: the properties file is read as ISO-8859-1) **[T]**
+- [x] `/api/search` and the page add the topic and show it; topic not counted toward the 5-keyword limit **[T]**
+- [x] Seed of saved searches off (`seed-dir` empty; Dockerfile no longer copies them)
+- [x] **[M]** Real search `軟體工程師` → Google asked `軟體工程師 職涯`; top 8 are career pages (104職場力, 104職涯診所, ExplainThis)
+- [ ] **[M]** User: test the deployed site after Render redeploys
+
 ## Phase 6 — Stage 6: LLM Comparison
-- [ ] Prompt template (en + zh); paste LLM answers into `eval/llm/<model>/<query>.json`
-- [ ] Relevance labels CSV for all unique top-10 URLs (user labels 0/1)
-- [ ] `EvalRunner`: precision@10, overlap, LLM URL validity → `eval/results.csv` **[T]**
-- [ ] Charts (spreadsheet) and the report: method, results, discussion, limitations
+> **On hold: the team is reviewing the draft plan (PLAN.md, Stage 6, section 6.5 lists the
+> open decisions).** The tasks below are the proposal and may change.
+
+- [ ] **[D]** Team decisions: by hand or API, models, plain baseline, related terms as-is, top 5 or 10, iterative search
+- [ ] (optional) Iterative related-terms search (repeat learn → search again, at most 2–3 rounds) **[T]**
+- [ ] Prompt generator: all 20 prompts (Chinese / English templates, our related terms) + answer templates in `eval/llm/` **[T]**
+- [ ] **[M]** Team: ask ChatGPT, Gemini, DeepSeek; paste the answers (with model and date)
+- [ ] Run our systems on the 20 queries (Google order, Stage 3, + related terms, + search again)
+- [ ] URL check for the LLM answers (do they exist?) **[T]**
+- [ ] Labeling spreadsheet of all unique top-k URLs **[T]**
+- [ ] **[M]** Team: label each URL relevant (1) or not (0)
+- [ ] `EvalRunner`: precision@k, overlap, URL validity, by language → `eval/results.csv` **[T]**
+- [ ] Charts and the report: method, results, discussion, limitations
 
 ### 🛑 Gate 6 — LLM Comparison
 

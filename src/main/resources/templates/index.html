@@ -80,6 +80,8 @@
       (<span th:text="${search.locale}">google.com</span>,
       <span th:text="${search.fromCache} ? 'searched before: free' : 'new search'">new search</span>)
     </p>
+    <p class="summary" th:if="${search.topic}">Topic <b th:text="${search.topic}">職涯</b> is added to every search:
+      Google was asked <b th:text="${search.query}">AI 代理 職涯</b></p>
 
     <div class="chips" th:if="${expand}">
       <b>Related terms</b>

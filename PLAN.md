@@ -368,17 +368,136 @@ Rebuild the background after caching more pages:
 
 ---
 
+## Change request (2026-10-27) — Site topic
+
+The professor asked that the site be about one specific topic. Topic: **職涯** (career).
+- `search.Topic` adds one topic keyword to every query: `beatgoogle.topic.zh=職涯` for Chinese
+  and mixed queries, `beatgoogle.topic.en=career` for English-only queries (so they still go
+  to google.com), weight `beatgoogle.topic.weight=1.0`. Empty = no topic.
+- The topic is **sent to Google** (`軟體工程師` → `軟體工程師 職涯`) and **counts like a typed
+  keyword**, also for coverage: a page without it gets at most half its score (one-word query).
+- Not added if already typed: Chinese if a keyword contains it (职涯, 職涯規劃), English as a
+  whole word (`career fair`, but not `careers`). It does not count toward the 5-keyword limit.
+- Related terms cut the topic out like the typed keywords, so it never comes back as a term.
+- Shown in the API (`topic`, and `query` = what Google was asked) and on the page.
+- Saved evaluation searches were made without the topic, so they are **no longer used as free
+  answers** (`seed-dir` empty, not copied into Docker). The files stay in git; they are not
+  collected again (user decision).
+
+---
+
 ## Stage 6 — Compare with LLMs (100%+)
 
-- **Queries:** about 20 (≈ 8 Traditional Chinese, 8 English, 4 mixed), fixed before tuning,
-  in `eval/queries.json`. Their Google results are fetched once and saved.
-- **Systems:** (1) Google order, (2) our re-ranking, (3) our re-ranking + related keywords,
-  (4) ChatGPT / Gemini / Claude given the same prompt ("top 10 URLs for these keywords",
-  answers pasted in by hand into `eval/llm/`).
-- **Metrics** (small Java class `EvalRunner` → `eval/results.csv`): precision@10 from our
-  own relevance labels (0/1, one CSV), top-10 overlap between systems, how many LLM URLs
-  actually exist (fetch check). Charts can be made in a spreadsheet.
-- **Report:** method, results, discussion (where we win/lose and why), limitations.
+> **DRAFT: waiting for the team's decision. Nothing of Stage 6 is built yet.**
+> The open decisions are listed at the end of this section.
+> Since the topic change, our engine adds 職涯 / career to every query; the saved Google results
+> and the evaluation queries were made without it. To decide with the team: evaluation
+> queries on the career topic, and the same topic in the LLM prompts.
+
+**Goal (course slide):** "Wrap our search tricks to prompt" and "collect/compare outputs
+against LLM services such as ChatGPT/Gemini/DeepSeek".
+
+### 6.1 Systems compared
+All on the same **20 frozen evaluation queries** (`eval/queries.json`: 8 Traditional
+Chinese, 8 English, 3 mixed, 1 Simplified).
+
+| # | system | how | search quota |
+|---|---|---|---|
+| 1 | Google | Google's own order (saved results) | free (saved) |
+| 2 | BeatGoogle (Stage 3) | our ranking | free (saved searches) |
+| 3 | BeatGoogle + related terms (Stage 4) | `expand=true` | free |
+| 4 | BeatGoogle + search again | `extraSearch=true` | 20 searches (one per query) |
+| 5–7 | ChatGPT, Gemini, DeepSeek | the prompt below | none (see 6.3) |
+| (8) | optional: iterative related terms | repeat learn → search again, at most 2–3 rounds | 1 search per round per query |
+
+### 6.2 The prompt ("our search tricks")
+The same text goes to every model; only the keywords and related terms change. Rules 1–3 and
+5 are our scoring rules (coverage, title bonus, keyword counts, 2 per site); rule 4 gives our
+Stage 4 related terms exactly as our engine produced them (also imperfect ones, e.g. `face`
+and `足夠` for `AI 代理`). Chinese and mixed queries use the Chinese template.
+
+English template (example: `ai agent`, related terms from our engine):
+```
+You are a search engine. Find the 10 most relevant web pages on the internet today for
+these keywords.
+
+Keywords: ai agent
+
+Choose and order them the way our search engine scores pages:
+1. A page must contain all the keywords; pages with only some of them come last.
+2. A keyword in the page title matters more than in the body text.
+3. The more often the keywords appear in the body, the more the page is about the topic.
+4. These related terms also show that a page is on topic: execution, actions, logic,
+   autonomous, enterprise
+5. At most 2 pages from the same website, so the results come from different sites.
+
+Only list real URLs you are sure exist. Do not invent URLs.
+
+Reply with this JSON only, no other text:
+[
+  {"rank": 1, "url": "https://...", "title": "page title", "reason": "one sentence why it is relevant"},
+  ...
+]
+```
+
+Chinese template (example: `AI 代理`):
+```
+你是一個搜尋引擎。請針對以下關鍵字，找出目前網路上最相關的 10 個網頁。
+
+關鍵字：AI 代理
+
+請依照我們搜尋引擎的評分方式來挑選與排序：
+1. 網頁必須同時包含所有關鍵字；只包含部分關鍵字的網頁排在後面。
+2. 關鍵字出現在網頁標題中，比出現在內文中更重要。
+3. 關鍵字在內文中出現的次數越多，代表這個網頁越專注於此主題。
+4. 這些相關詞也可以幫助判斷網頁是否切題：agent、模型、程式、足夠、face
+5. 同一個網站最多選 2 個網頁，讓結果來自不同網站。
+6. 優先選擇台灣的繁體中文網頁。
+
+只列出你確定存在的真實網址，不要自行編造網址。
+
+請只回傳以下 JSON 格式，不要加其他文字：
+[
+  {"rank": 1, "url": "https://...", "title": "網頁標題", "reason": "一句話說明為什麼相關"},
+  ...
+]
+```
+
+Optional **plain baseline** (to show whether our tricks help the LLM): "Find the 10 most
+relevant web pages for: <keywords>", same JSON format.
+
+### 6.3 Collecting the LLM answers
+- **Proposed: by hand in the free chat apps** (no cost). 20 queries × 3 models = 60 prompts
+  (120 with the plain baseline), split across the team.
+- A script generates all prompts into one file; each answer is pasted into
+  `eval/llm/<model>/<query-id>.json` (templates provided), with the model name and date.
+- Alternative: the providers' APIs. They cost money (OpenAI needs prepaid credit; Gemini has
+  a free tier with rate limits; DeepSeek needs a small top-up), likely well under US$1 per
+  model for 20 queries; check current prices first. From code they usually do not browse
+  the web, so they answer from memory (URLs may be outdated or invented); the chat apps may
+  search the web. Answers change over time: record model and date.
+
+### 6.4 Measurements
+1. **Relevance (precision@k):** every unique URL from all systems' top k is labeled
+   relevant (1) or not (0) by people, in one spreadsheet generated by a script; precision@k
+   = share of relevant pages in a system's top k. Proposed k = 5 (about 300 URLs to label,
+   split across the team; k = 10 doubles the work).
+2. **Do the LLM URLs exist?** Each URL is opened automatically (HTTP check); dead and
+   invented links are counted (hallucination rate).
+3. **Overlap:** how many top-k results each system shares with Google and with each other.
+4. Every measurement also **by language** (Chinese / English / mixed).
+
+Output: `eval/results.csv`, charts, and a report: method, parameters, results, where we
+win or lose and why, limitations.
+
+### 6.5 Open decisions for the team
+1. LLM answers by hand in the chat apps (free), or through the APIs (small cost)?
+2. Models: ChatGPT, Gemini, DeepSeek (as on the slide)? Others?
+3. Plain baseline prompt as well (60 → 120 prompts)?
+4. Related terms in the prompt as our engine produced them, or cleaned by hand?
+5. Labeling depth: top 5 or top 10? Who labels which queries?
+6. Add the iterative related-terms search (slide's Stage 4: "iteratively do the same
+   analysis") as one more system?
 
 ---
 

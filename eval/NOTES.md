@@ -609,3 +609,29 @@ Filling the page cache with the pages of the 20 evaluation searches used no quot
 - Searches cached before Stage 4 have no Google related searches stored.
 - The first run of a new search can take up to ~60 s when result sites are slow.
 
+
+---
+
+## Change request: site topic 職涯 (2026-10-27)
+
+**Decisions**
+- The professor asked for a site about one specific topic; the topic is **職涯** (user). One topic keyword is added to every search instead of a separate topic filter: it reuses the scoring, coverage, cache key and crawl priority unchanged.
+- English-only queries get `career` instead of 職涯, so they still go to google.com and stay English (user).
+- The topic is sent to Google, not only used in our scoring: otherwise Google returns off-topic pages that we can only rank low.
+- The topic counts for coverage (weight 1.0, `beatgoogle.topic.weight`): a page without it gets at most half its score on a one-word query.
+- Not added when already typed (Chinese: contained in a keyword, so 職涯規劃 counts; English: whole word only); not counted toward the 5-keyword limit.
+- The 20 saved evaluation searches were made without the topic, so they are no longer used as free answers (`seed-dir` empty, not copied into Docker); not collected again (user). The files stay in git.
+- Chinese in `application.properties` is written as `職涯`: Spring reads `.properties` files as ISO-8859-1 (found by a failing test that read 職涯 as mojibake).
+
+**Verification**
+- Commands: `./mvnw test`; `./mvnw spring-boot:run`, then
+  `curl -G http://localhost:8080/api/search --data-urlencode "q=軟體工程師"` (Chinese) and
+  `curl -G http://localhost:8080/api/search --data-urlencode "q=software engineer"` (English).
+- Expected: `"query": "軟體工程師 職涯"`, `"topic": "職涯"`; English: `"query": "software engineer career"`, `"topic": "career"`, `"locale": "EN"`. The page shows "Topic 職涯 is added to every search: Google was asked …".
+- Tests: 314 run, 0 failures (new: `TopicTest` 7, `SearchTopicTest` 5; existing controller tests run with the topic off).
+- Real check (1 search): `軟體工程師` → 9 Google results; the top 8 pages are all career pages (104職場力, 104職涯診所, ExplainThis, 動區); a page without 職涯 had coverage 0.5.
+
+**Known limitations**
+- One topic word: pages about careers that never write 職涯 (e.g. only 求職, 轉職) get half their score.
+- A topic word in a page title gets the ×3 title bonus like any keyword, so site names such as 「104職涯診所」 are lifted; lower `beatgoogle.topic.weight` if that is too strong.
+- Stage 6 evaluation queries and saved Google results were made before the topic; open for the team.

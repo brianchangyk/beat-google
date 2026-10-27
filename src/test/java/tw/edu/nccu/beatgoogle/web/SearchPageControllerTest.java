@@ -37,6 +37,8 @@ class SearchPageControllerTest {
         Path dir = Files.createTempDirectory("beatgoogle-page-test");
         registry.add("beatgoogle.cache-dir", dir::toString);
         registry.add("beatgoogle.search.seed-dir", () -> "");
+        registry.add("beatgoogle.topic.zh", () -> ""); // topic tests: SearchTopicTest
+        registry.add("beatgoogle.topic.en", () -> "");
     }
 
     @TestConfiguration

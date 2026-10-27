@@ -70,8 +70,8 @@ Open the site (online, or `http://localhost:8080/` locally).
 
 ```mermaid
 flowchart TD
-    U["You type keywords<br/>(page or /api/search)"] --> P["Parse keywords<br/>split, normalize Chinese, check limits"]
-    P --> S["Get Google's results<br/>(cache → saved searches → budget → SerpApi)"]
+    U["You type keywords<br/>(page or /api/search)"] --> P["Parse keywords<br/>split, normalize Chinese, check limits,<br/>add the topic 職涯 / career"]
+    P --> S["Get Google's results<br/>(cache → budget → SerpApi)"]
     S --> H["Google's results<br/>usually 6–9 pages"]
     H --> C["For each result, in parallel:<br/>fetch the page + its 5 most promising<br/>same-site links (best-first, heap)"]
     C --> B{"page readable?"}
@@ -101,15 +101,14 @@ several free checks first:
 flowchart LR
     Q["keywords"] --> K{"searched before?<br/>(same keywords,<br/>any order, 简/繁)"}
     K -- yes --> FREE1["cache: free, instant"]
-    K -- no --> SEED{"one of the 20 saved<br/>evaluation searches?"}
-    SEED -- yes --> FREE2["saved file: free"]
-    SEED -- no --> BUD{"budget left?<br/>today ≤ 20<br/>month ≤ 180 (+60 reserve)"}
+    K -- no --> BUD{"budget left?<br/>today ≤ 20<br/>month ≤ 180 (+60 reserve)"}
     BUD -- no --> NO["friendly message<br/>(HTTP 429)"]
     BUD -- yes --> API["SerpApi → Google<br/>google.com.tw for Chinese,<br/>google.com for English"]
     API --> SAVE["save in the cache"]
 ```
 
-- **Exactly what you typed** is sent to Google (only spaces at the ends removed). Earlier
+- **Exactly what you typed, plus the topic** (職涯, or career for English) is sent to Google
+  (only spaces at the ends removed). Earlier
   versions converted the text first, which turned the surname 郁 into 鬱.
 - **One search = Google's first page** of regular results (usually 6–9; ads, videos and
   "People also ask" are not included).

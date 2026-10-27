@@ -11,7 +11,6 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import tw.edu.nccu.beatgoogle.expand.RelatedTerm;
-import tw.edu.nccu.beatgoogle.model.Keyword;
 import tw.edu.nccu.beatgoogle.model.KeywordCount;
 import tw.edu.nccu.beatgoogle.search.GoogleReranker;
 import tw.edu.nccu.beatgoogle.search.Purpose;
@@ -19,6 +18,7 @@ import tw.edu.nccu.beatgoogle.search.QueryBudget;
 import tw.edu.nccu.beatgoogle.search.RerankOutcome;
 import tw.edu.nccu.beatgoogle.search.RerankedResult;
 import tw.edu.nccu.beatgoogle.search.SearchException;
+import tw.edu.nccu.beatgoogle.search.Topic;
 import tw.edu.nccu.beatgoogle.text.QueryParser;
 
 /** Stage 5: the search page at {@code /} (Thymeleaf template {@code index.html}). */
@@ -26,7 +26,7 @@ import tw.edu.nccu.beatgoogle.text.QueryParser;
 public class SearchPageController {
 
     /** One search as shown on the page. */
-    public record PageSearch(String query, String locale, boolean fromCache, int googleResults, int pages,
+    public record PageSearch(String query, String topic, String locale, boolean fromCache, int googleResults, int pages,
             List<RelatedTerm> relatedTerms, String extraQuery, List<String> googleRelatedSearches,
             List<PageResult> results) {
     }
@@ -80,11 +80,13 @@ public class SearchPageController {
     private final QueryParser parser;
     private final GoogleReranker reranker;
     private final QueryBudget budget;
+    private final Topic topic;
 
-    public SearchPageController(QueryParser parser, GoogleReranker reranker, QueryBudget budget) {
+    public SearchPageController(QueryParser parser, GoogleReranker reranker, QueryBudget budget, Topic topic) {
         this.parser = parser;
         this.reranker = reranker;
         this.budget = budget;
+        this.topic = topic;
     }
 
     /** The page; with {@code q} it also searches and shows the results. */
@@ -97,9 +99,11 @@ public class SearchPageController {
         model.addAttribute("extraSearch", extraSearch);
         if (q != null && !q.isBlank()) {
             try {
-                List<Keyword> keywords = RequestInputs.keywords(parser, q);
-                RerankOutcome outcome = reranker.rerank(keywords, q, Purpose.DEVELOPMENT, false, expand, extraSearch);
+                Topic.Applied applied = topic.apply(RequestInputs.keywords(parser, q), q);
+                RerankOutcome outcome = reranker.rerank(applied.keywords(), applied.query(), Purpose.DEVELOPMENT,
+                        false, expand, extraSearch);
                 model.addAttribute("search", new PageSearch(outcome.search().query(),
+                        applied.topic() == null ? null : applied.topic().display(),
                         outcome.search().locale() == tw.edu.nccu.beatgoogle.search.SearchLocale.ZH_TW
                                 ? "google.com.tw" : "google.com",
                         outcome.search().fromCache(), outcome.googleResults(), outcome.results().size(),

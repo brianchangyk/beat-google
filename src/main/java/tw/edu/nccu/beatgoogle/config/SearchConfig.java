@@ -16,7 +16,9 @@ import tw.edu.nccu.beatgoogle.search.QueryBudget;
 import tw.edu.nccu.beatgoogle.search.SearchProvider;
 import tw.edu.nccu.beatgoogle.search.SearchService;
 import tw.edu.nccu.beatgoogle.search.SerpApiProvider;
+import tw.edu.nccu.beatgoogle.search.Topic;
 import tw.edu.nccu.beatgoogle.text.QueryParser;
+import tw.edu.nccu.beatgoogle.text.TextNormalizer;
 
 /** Wires the search: provider (SerpApi or saved files), budget, cache and re-ranker. */
 @Configuration
@@ -44,6 +46,12 @@ public class SearchConfig {
         String seedDir = properties.search().seedDir();
         FileSearchProvider seed = seedDir == null || seedDir.isBlank() ? null : new FileSearchProvider(Path.of(seedDir), parser);
         return new SearchService(provider, budget, Path.of(properties.cacheDir(), "search"), Clock.systemUTC(), seed);
+    }
+
+    @Bean
+    Topic topic(BeatGoogleProperties properties, TextNormalizer normalizer) {
+        BeatGoogleProperties.Topic topic = properties.topic();
+        return topic == null ? Topic.none() : new Topic(topic.zh(), topic.en(), topic.weight(), normalizer);
     }
 
     @Bean

@@ -8,6 +8,8 @@ Spring Boot web application. The core logic is built from the course's data stru
 
 Traditional Chinese, Simplified Chinese, English and mixed queries are supported.
 
+> **Live:** https://beat-google.onrender.com
+>
 > Status: **Stage 5 (web page and deployment)**. See `TODO.md` for progress and `PLAN.md` for the specs.
 >
 > **How everything works** (with diagrams): [`docs/HOW_IT_WORKS.md`](docs/HOW_IT_WORKS.md)
@@ -29,6 +31,11 @@ optionally tick "Use related terms" (free) or "Search again with them" (1 more s
 press Search. Each result shows its score, where it came from (Google #n with ↑/↓, or "Found
 via Google #n"), and how often your keywords appear. The page shows how many new searches are
 left today and this month.
+
+**Topic:** every search is kept on the site's topic, **職涯** (career). The topic is added to
+the query sent to Google (`軟體工程師` → `軟體工程師 職涯`; English-only queries get `career`) and
+counts like one of your keywords, so a page without it gets at most half its score. It is not
+added again if you already typed it (also as 职涯 or inside a word like 職涯規劃).
 
 ### API documentation (Swagger)
 **http://localhost:8080/swagger-ui.html** lists every endpoint, parameter and response field,
@@ -174,6 +181,9 @@ online with an environment variable in Render (dots and dashes become `_`, upper
 | `beatgoogle.search.monthly-limit` | `BEATGOOGLE_SEARCH_MONTHLY_LIMIT` | 240 | paid searches per month (SerpApi free plan: 250) |
 | `beatgoogle.search.demo-reserve` | `BEATGOOGLE_SEARCH_DEMO_RESERVE` | 60 | the last searches of the month kept for the demo; **set it to 0 on demo day** to use them |
 | `beatgoogle.search.time-limit-seconds` | `BEATGOOGLE_SEARCH_TIME_LIMIT_SECONDS` | 40 | pages not loaded by then are scored from Google's snippet |
+| `beatgoogle.topic.zh` | `BEATGOOGLE_TOPIC_ZH` | 職涯 | topic added to Chinese and mixed queries; empty = no topic |
+| `beatgoogle.topic.en` | `BEATGOOGLE_TOPIC_EN` | career | topic added to English-only queries; empty = no topic |
+| `beatgoogle.topic.weight` | `BEATGOOGLE_TOPIC_WEIGHT` | 1.0 | the topic's weight in scoring (typed keywords have 1.0) |
 | `beatgoogle.web.url-apis-enabled` | `BEATGOOGLE_WEB_URL_APIS_ENABLED` | true locally, **false in Docker** | whether `/api/pages` and `/api/sites` exist |
 | – | `SERPAPI_API_KEY` | – | the SerpApi key (`.env` locally, a secret online) |
 
@@ -184,8 +194,9 @@ locally they are on. To turn them off locally:
 To turn them on online (not recommended): set `BEATGOOGLE_WEB_URL_APIS_ENABLED=true` in Render
 → Environment and redeploy. When off, they answer 404 and are not listed in Swagger.
 
-Searches made before, and the 20 saved evaluation searches (`eval/search_results/serpapi/`),
-are free and do not count toward the limits.
+Searches made before are free and do not count toward the limits. The 20 saved evaluation
+searches (`eval/search_results/serpapi/`) are no longer used for free answers
+(`beatgoogle.search.seed-dir` is empty): they were made without the topic, so they match no query.
 
 ## Run with Docker
 ```bash
@@ -209,7 +220,7 @@ Free-plan notes: the service sleeps after 15 minutes without visitors (the first
 takes about a minute; open it before a demo), and its disk is wiped on every restart (cached
 searches are lost; saved evaluation searches stay free).
 
-**Public URL:** _(add after deploying)_
+**Public URL:** https://beat-google.onrender.com (API docs: https://beat-google.onrender.com/swagger-ui.html)
 
 ## Configuration
 Copy `.env.example` to `.env` and fill in `SERPAPI_API_KEY` (needed from Stage 3).

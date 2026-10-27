@@ -10,9 +10,11 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * @param crawl    fetching and crawling settings
  * @param search   search engine settings
  * @param web      web settings
+ * @param topic    the site's topic, added to every search
  */
 @ConfigurationProperties("beatgoogle")
-public record BeatGoogleProperties(String cacheDir, Score score, Crawl crawl, Search search, Web web) {
+public record BeatGoogleProperties(String cacheDir, Score score, Crawl crawl, Search search, Web web,
+        Topic topic) {
 
     /**
      * @param titleBonus       how much more a title appearance counts than a body appearance
@@ -61,5 +63,13 @@ public record BeatGoogleProperties(String cacheDir, Score score, Crawl crawl, Se
      *                       address they are given, so the online version turns them off.
      */
     public record Web(boolean urlApisEnabled) {
+    }
+
+    /**
+     * @param zh     topic keyword for Chinese and mixed queries (empty = none)
+     * @param en     topic keyword for English-only queries (empty = none)
+     * @param weight the topic's weight in scoring (typed keywords have 1.0)
+     */
+    public record Topic(String zh, String en, double weight) {
     }
 }
