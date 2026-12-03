@@ -1,13 +1,13 @@
 # BeatGoogle 專題提案
 
 > 資料結構與演算法 期末專題「Let's Beat Google!」 · 提案截止：2026/11/5
-> 組員：張彥寬、王聖崴、楊惠姍、周哲永、陳怡意 · 主題：職涯
+> 組員：張彥寬、王聖崴、楊惠姍、周哲永、陳怡意 · 主題：職涯（英文查詢：career）
 
 ---
 
 ## 1. 簡介：主題與動機
 
-**主題：** BeatGoogle 是一個以 **職涯** 為主題的小型搜尋引擎。它先取得 Google 的前幾名結果，再依「關鍵字在網頁及其子網頁中出現的次數」重新排序。
+**主題：** BeatGoogle 是一個以 **職涯** 為主題的小型搜尋引擎。每次搜尋都會自動加上主題詞「職涯」（純英文查詢加「career」），先取得 Google 的前幾名結果，再依「關鍵字在網頁及其子網頁中出現的次數」重新排序。
 
 **動機：**
 - **Google 的排名是黑盒子。** 我們想做一個每個分數都能被解釋的排名方式。
@@ -28,7 +28,9 @@
 **主題關鍵字（職涯）**
 - 每次搜尋都自動加上主題關鍵字：中文與混合查詢加「職涯」，純英文查詢加「career」（可在設定中修改）。
 - 主題關鍵字會送給 Google，也和使用者的關鍵字一樣計分、計入涵蓋率，所以結果都會圍繞職涯主題。
-- 使用者已經輸入（例如「职涯」或「職涯規劃」）就不重複加上。
+- 使用者已經輸入（例如「职涯」或「職涯規劃」）就不重複加上；英文只比對完整單字（`career fair` 不再加，`careers` 仍會加上 `career`）。
+- 例子：輸入「軟體工程師」→ Google 收到「軟體工程師 職涯」；輸入 `resume tips` → Google 收到 `resume tips career`。
+- 主題詞不算在 5 個關鍵字的上限內。
 
 **網頁分數**
 
@@ -89,7 +91,8 @@ priority = Σ weight × (2 × 連結文字中的關鍵字數 + 網址路徑中�
 ```mermaid
 flowchart TD
     User["使用者<br/>網頁 / REST API"] --> Web["web<br/>Controller"]
-    Web --> Search["search<br/>GoogleReranker、SearchService"]
+    Web --> Topic["Topic<br/>加上主題詞 職涯 / career"]
+    Topic --> Search["search<br/>GoogleReranker、SearchService"]
     Search --> SerpApi[("SerpApi<br/>Google 搜尋結果")]
     Search --> Rank["rank<br/>SiteCrawler、PageScorer"]
     Search --> Expand["expand<br/>KeywordExpander"]
@@ -99,26 +102,21 @@ flowchart TD
     Expand --> DSA
 ```
 
-**圖 2：類別圖**
+**圖 2a：類別圖：主要類別**
 
 ```mermaid
 classDiagram
-    direction LR
-    class PageFetcher {
-        <<interface>>
-        +fetch(url) WebPage
+    direction TB
+    class Topic {
+        -職涯 / career
+        +apply(keywords, query) 加上主題
+    }
+    class GoogleReranker {
+        +rerank(keywords) 排名結果
     }
     class SearchProvider {
         <<interface>>
         +search(query) List~SearchHit~
-    }
-    PageFetcher <|.. JsoupPageFetcher
-    PageFetcher <|.. CachedPageFetcher
-    SearchProvider <|.. SerpApiProvider
-    SearchProvider <|.. FileSearchProvider
-
-    class GoogleReranker {
-        +rerank(keywords) 排名結果
     }
     class SiteCrawler {
         +crawl(url, keywords) WebTree
@@ -129,6 +127,10 @@ classDiagram
     class KeywordExpander {
         +relatedTerms(pages) 相關詞
     }
+    class PageFetcher {
+        <<interface>>
+        +fetch(url) WebPage
+    }
     class WebTree {
         +computeScores() 後序
         +print() 前序
@@ -137,7 +139,7 @@ classDiagram
         ownScore
         children
     }
-
+    Topic ..> GoogleReranker : 主題關鍵字
     GoogleReranker --> SearchProvider
     GoogleReranker --> SiteCrawler
     GoogleReranker --> PageScorer
@@ -146,11 +148,40 @@ classDiagram
     SiteCrawler ..> WebTree : 建立
     WebTree *-- WebNode
     WebNode *-- WebNode : children
+```
 
-    GoogleReranker ..> MergeSort
-    SiteCrawler ..> MinHeap
-    PageScorer ..> BoyerMooreMatcher
-    KeywordExpander ..> TopK
+**圖 2b：類別圖：介面實作與課程資料結構（dsa 為自己實作）**
+
+```mermaid
+classDiagram
+    direction LR
+    class SearchProvider {
+        <<interface>>
+    }
+    class PageFetcher {
+        <<interface>>
+    }
+    SearchProvider <|.. SerpApiProvider
+    SearchProvider <|.. FileSearchProvider
+    PageFetcher <|.. JsoupPageFetcher
+    PageFetcher <|.. CachedPageFetcher
+
+    class MergeSort {
+        <<dsa>>
+    }
+    class MinHeap {
+        <<dsa>>
+    }
+    class TopK {
+        <<dsa>>
+    }
+    class BoyerMooreMatcher {
+        <<dsa>>
+    }
+    GoogleReranker ..> MergeSort : 排序
+    SiteCrawler ..> MinHeap : 待抓清單
+    PageScorer ..> BoyerMooreMatcher : 計數
+    KeywordExpander ..> TopK : 前 k 個
     TopK --> MinHeap
 ```
 
@@ -162,12 +193,14 @@ classDiagram
 ```mermaid
 sequenceDiagram
     actor U as 使用者
+    participant T as Topic
     participant R as GoogleReranker
     participant S as SearchService
     participant W as SiteCrawler
     participant E as KeywordExpander
 
-    U->>R: 查詢「AI 代理」
+    U->>T: 查詢「軟體工程師」
+    T->>R: 「軟體工程師 職涯」（加上主題詞）
     R->>S: 搜尋（先查快取，再用 SerpApi）
     S-->>R: Google 前幾名結果
     loop 每個 Google 結果
@@ -214,4 +247,4 @@ sequenceDiagram
 - 關鍵字也會比對到較長的詞裡：`大學` 也算在 `大學生` 中。
 - 沒有處理英文複數：`agent` 不等於 `agents`。
 - 簡繁轉換偶爾出錯：姓氏「郁」在比對時會變成「鬱」，因為「郁」也是「鬱」的簡體字。
-- 只用一個主題詞：談職涯但沒寫出「職涯」兩字的網頁（例如只寫求職、轉職）分數會減半。
+- 只用一個主題詞：談職涯但沒寫出「職涯」兩字的網頁（例如只寫求職、轉職），或英文頁面只寫 job 沒寫 career，分數會減半。
