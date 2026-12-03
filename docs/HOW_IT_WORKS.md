@@ -79,7 +79,7 @@ flowchart TD
     B -- yes --> L
     SN --> L["One flat list of all pages<br/>(each page once, hash map by URL)"]
     L --> SC["Score each page<br/>keyword score × coverage"]
-    SC --> O["Merge sort by score,<br/>then at most 2 pages per site first"]
+    SC --> O["Merge sort by score,<br/>then at most 3 pages per site first"]
     O --> E{"Use related terms?"}
     E -- no --> R["Show results"]
     E -- yes --> T["Learn 5 related terms<br/>from the top 5 pages (one per site)"]
@@ -139,14 +139,14 @@ flowchart TD
     E --> F["fetch it"] --> G{"same text as a page<br/>we already have?"}
     G -- "yes: skip<br/>(e.g. another tracking URL)" --> D
     G -- no --> H["add it to the tree"] --> D
-    D -- yes --> Z["done: result page + ≤ 5 sub-pages"]
+    D -- yes --> Z["done: result page + ≤ 3 sub-pages"]
 ```
 
 Every download is **polite and cached**:
 
 - reads the site's `robots.txt` first and never fetches pages it forbids (Facebook forbids
   everything; library sites forbid their listing pages);
-- waits 0.5 s between two requests to the same site (different sites run in parallel, 5 at a time);
+- waits 0.25 s between two requests to the same site (different sites run in parallel, 5 at a time);
 - 10 s timeout, at most 2 MB, HTML only (PDFs etc. are skipped);
 - every page is saved in `cache/pages/`, so the same search later downloads nothing;
   temporary network errors are *not* saved, so they are retried next time;
@@ -181,7 +181,7 @@ two keywords gets half (the department homepage: 政大 ×13, no 郁方 → 13 �
 flowchart LR
     A["all pages,<br/>each once"] --> B["score each page"]
     B --> C["merge sort:<br/>highest score first;<br/>ties: Google's results first,<br/>in Google's order"]
-    C --> D["at most 2 pages per site first;<br/>a site's Google result always<br/>keeps one of the 2 places;<br/>its other pages move down"]
+    C --> D["at most 3 pages per site first;<br/>a site's Google result always<br/>keeps one of the 3 places;<br/>its other pages move down"]
     D --> E["number 1, 2, 3 …"]
 ```
 
@@ -235,11 +235,11 @@ flowchart TD
 | setting | value | why |
 |---|---|---|
 | title bonus | 3 | a keyword in the title says more about the page than one more mention in the body |
-| sub-pages per Google result | 5 | enough context, while a new search stays under a minute |
-| pages per site before other sites | 2 | one site cannot fill the top 10 |
+| sub-pages per Google result | 3 | enough context; 5 made a new search slow when most pages are on one site |
+| pages per site before other sites | 3 | one site cannot fill the top 10 |
 | daily / monthly limit, demo reserve | 20 / 240 / 60 | the free SerpApi plan has 250 a month |
 | time limit per search | 40 s | slow sites must not block the answer |
-| delay between requests to one site | 0.5 s | polite crawling |
+| delay between requests to one site | 0.25 s | polite crawling, without long waits on one big site |
 | URL APIs (`/api/pages`, `/api/sites`) | on locally, off online | they download any address they are given |
 
 ---
@@ -249,10 +249,10 @@ flowchart TD
 | design | reason (what we saw) |
 |---|---|
 | **SerpApi** instead of Google's own API or scraping | Google's Custom Search API is closed to new customers; scraping Google breaks its rules and gets blocked |
-| **Look at 5 sub-pages per result** | Stage 3 asks to apply the site ranking to the search results; sub-pages also find better pages Google did not list (郁方's faculty profile, found via Google #3, ranks 1st) |
+| **Look at 3 sub-pages per result** | Stage 3 asks to apply the site ranking to the search results; sub-pages also find better pages Google did not list (郁方's faculty profile, found via Google #3, ranks 1st) |
 | **One flat list of pages** instead of one score per site | with one combined score per site, results from one site were lifted by the same shared homepage and tied |
 | **× coverage** | a page with only one of your keywords (the 政大 homepage for `郁方 政大`) must not win |
-| **2 pages per site, Google's result keeps a place** | for `ai agent`, 6 of the top 10 were from one company site; for `jev`, a site's sub-pages pushed its own Google result to 12th |
+| **3 pages per site, Google's result keeps a place** | for `ai agent`, 6 of the top 10 were from one company site; for `jev`, a site's sub-pages pushed its own Google result to 12th |
 | **Snippet when a page cannot be read** | LinkedIn, Reddit, Facebook, Wikipedia block crawlers; scoring them 0 would push Google's #1 to the bottom only because we could not read it |
 | **Send Google exactly what you typed** | converting 郁 → 鬱 changed the search for a person's name |
 | **No word splitter for related terms** | jieba split Taiwan terms and names into pieces |

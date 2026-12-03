@@ -116,6 +116,12 @@ Legend: **[T]** test first, **[M]** manual check, **[D]** decision to record in 
 - [x] **[M]** Real search `軟體工程師` → Google asked `軟體工程師 職涯`; top 8 are career pages (104職場力, 104職涯診所, ExplainThis)
 - [ ] **[M]** User: test the deployed site after Render redeploys
 
+## Change request — Faster search, 3 pages per site (2026-12-03)
+- [x] **[D]** Decisions (user): `max-per-site` 2 → 3, `sub-pages` 5 → 3, politeness delay 0.5 s → 0.25 s
+- [x] Settings changed; `BeatGooglePropertiesTest` updated **[T]**; comment above every setting in `application.properties`
+- [x] PLAN, README, HOW_IT_WORKS, CLAUDE.md rule 6 and the `/api/search` description updated
+- [ ] **[M]** User: run a new search and check the speed and ranking
+
 ## Phase 6 — Stage 6: LLM Comparison
 > **On hold: the team is reviewing the draft plan (PLAN.md, Stage 6, section 6.5 lists the
 > open decisions).** The tasks below are the proposal and may change.

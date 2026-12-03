@@ -97,7 +97,7 @@ record FetchOptions(String acceptLanguage, boolean refresh) {}
   mixed keywords for `zh-TW` first (some sites, e.g. aws.amazon.com, serve a different
   language at the same URL). The cache keeps each language version separately.
 - `JsoupPageFetcher`: User-Agent `BeatGoogleBot/0.1 (NCCU course project; +<repo URL>)`,
-  10 s timeout, max 2 MB, HTML only (PDF etc. → `error`), follows redirects, 0.5 s delay per
+  10 s timeout, max 2 MB, HTML only (PDF etc. → `error`), follows redirects, 0.25 s delay per
   host ("politeness": don't overload a site; configurable, `beatgoogle.crawl.delay-millis`) (requests to different hosts run in parallel), obeys `robots.txt` (`RobotsRules`:
   `User-agent` / `Disallow` / `Allow` prefixes, longest match wins; 2xx = its rules,
   4xx = allow all, 5xx = block all, network error = report it and retry next time).
@@ -237,7 +237,7 @@ interface SearchProvider { String name(); List<SearchHit> search(String query, S
 ### 3.3 Algorithm (`GoogleReranker`)
 1. Search → Google's results (the same page listed twice is kept once), each with its Google rank.
 2. For each result, a small tree: the result page plus its **5 most promising same-site
-   links** (best-first crawl from Stage 2, depth 1; `beatgoogle.search.sub-pages=5`).
+   links** (best-first crawl from Stage 2, depth 1; `beatgoogle.search.sub-pages=3`).
    Results are crawled in parallel (5 threads).
 3. If a result page **cannot be used** (fetch error such as HTTP 403 or robots.txt, or a
    page with no text at all, e.g. JavaScript-only), **Google's title + snippet** are scored
@@ -250,8 +250,8 @@ interface SearchProvider { String name(); List<SearchHit> search(String query, S
    counts half. Google's results are always listed; found pages only if their score is > 0.
 6. Sort with `MergeSort`: highest score first; ties: Google's results first, in Google's
    order, then found pages.
-7. **At most 2 pages per site first** (`beatgoogle.search.max-per-site=2`, 0 = off): a site's
-   3rd and later pages move below all other sites' pages (still in score order, not removed).
+7. **At most 3 pages per site first** (`beatgoogle.search.max-per-site=3`, 0 = off): a site's
+   4th and later pages move below all other sites' pages (still in score order, not removed).
    Which 2 stay up: the site's best **search result** (a page Google returned), if it has one,
    plus its next best page; so pages found *through* a Google result can never push that
    result itself down. Sites are counted by host without `www.`.
@@ -281,7 +281,7 @@ saves Google's results for each query in `eval/search_results/serpapi/<id>.json`
 - [x] Blocked and empty result pages are scored from Google's title + snippet.
 - [x] One flat list: shared pages listed once, score × keyword coverage, found pages can
       outrank Google's results.
-- [x] At most 2 pages per site before other sites' pages.
+- [x] At most 3 pages per site before other sites' pages.
 
 ---
 
@@ -429,7 +429,7 @@ Choose and order them the way our search engine scores pages:
 3. The more often the keywords appear in the body, the more the page is about the topic.
 4. These related terms also show that a page is on topic: execution, actions, logic,
    autonomous, enterprise
-5. At most 2 pages from the same website, so the results come from different sites.
+5. At most 3 pages from the same website, so the results come from different sites.
 
 Only list real URLs you are sure exist. Do not invent URLs.
 

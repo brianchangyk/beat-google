@@ -69,7 +69,7 @@ curl -G http://localhost:8080/api/sites \
   --data-urlencode "urls=https://www.ithome.com.tw/,https://example.com/" | python3 -m json.tool
 ```
 The response has the nested `tree` and a `printedTree` text you can read directly. Crawling is
-slow the first time (0.5 s between pages of one site); it is cached afterwards.
+slow the first time (0.25 s between pages of one site); it is cached afterwards.
 ```bash
 # compare the two site score modes
 curl -G http://localhost:8080/api/sites --data-urlencode "keywords=AI 代理" \
@@ -87,8 +87,8 @@ for r in d['results']: print(r['rank'], round(r['score'],1), ('Google #%d (%+d)'
 ```
 For each Google result we also fetch its 5 most promising same-site pages. All pages go into
 one list (each page once), scored by keyword counts × the share of your keywords on the page,
-so a page Google did not list can come first. At most 2 pages of one site come before other
-sites' pages, and if Google listed a page of that site, that page is always one of the two. Pages that block crawlers (or show no text) are scored from Google's title and
+so a page Google did not list can come first. At most 3 pages of one site come before other
+sites' pages, and if Google listed a page of that site, that page is always one of the three. Pages that block crawlers (or show no text) are scored from Google's title and
 snippet instead.
 
 #### `/api/search` response fields
@@ -133,7 +133,7 @@ Each entry in `results` (example: 郁方's faculty profile for `郁方 政大`, 
 
 How the example's 49 is computed: 郁方 = 3 × 1 (title) + 43 (body) = 46; 政大 = 3 × 0 + 3 = 3;
 own score 49; both keywords present → coverage 1 → score 49. Matching is exact: 「政治大學」
-does not contain 「政大」, so it does not count for 政大. At most 2 pages per site come before
+does not contain 「政大」, so it does not count for 政大. At most 3 pages per site come before
 other sites' pages, so the list is not always strictly by score.
 
 ### Related terms (Stage 4)

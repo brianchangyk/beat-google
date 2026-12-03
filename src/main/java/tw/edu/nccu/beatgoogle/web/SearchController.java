@@ -99,7 +99,7 @@ public class SearchController {
     @GetMapping("/search")
     @Operation(summary = "Search Google and re-rank the results",
             description = "Gets Google's results through SerpApi, adds each result's 5 most promising same-site pages, "
-                    + "and ranks all pages by score = keyword score × keyword coverage. The site's topic (e.g. 職涯) is added to every query (at most 2 pages per site first). "
+                    + "and ranks all pages by score = keyword score × keyword coverage. The site's topic (e.g. 職涯) is added to every query (at most 3 pages per site first). "
                     + "A new query uses 1 search (2 with extraSearch); repeating it is free. "
                     + "Errors: 400 bad input, 429 no searches left, 502 SerpApi failed, 503 no API key.")
     public SearchResponse search(

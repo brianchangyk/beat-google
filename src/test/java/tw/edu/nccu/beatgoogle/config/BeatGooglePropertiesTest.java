@@ -17,7 +17,7 @@ class BeatGooglePropertiesTest {
         assertThat(properties.score().titleBonus()).isEqualTo(3.0);
         assertThat(properties.crawl().maxDepth()).isEqualTo(2);
         assertThat(properties.crawl().maxPages()).isEqualTo(20);
-        assertThat(properties.crawl().delayMillis()).isEqualTo(500);
+        assertThat(properties.crawl().delayMillis()).isEqualTo(250);
         assertThat(properties.score().siteMode()).isEqualTo(tw.edu.nccu.beatgoogle.model.SiteScoreMode.BEST);
         assertThat(properties.score().otherPagesWeight()).isEqualTo(0.1);
         assertThat(properties.crawl().timeoutMillis()).isEqualTo(10_000);
@@ -30,8 +30,8 @@ class BeatGooglePropertiesTest {
         assertThat(properties.search().provider()).isEqualTo("serpapi");
         assertThat(properties.search().serpapiUrl()).isEqualTo("https://serpapi.com/search.json");
         assertThat(properties.search().savedDir()).isEqualTo("eval/search_results/serpapi");
-        assertThat(properties.search().subPages()).isEqualTo(5);
-        assertThat(properties.search().maxPerSite()).isEqualTo(2);
+        assertThat(properties.search().subPages()).isEqualTo(3);
+        assertThat(properties.search().maxPerSite()).isEqualTo(3);
         assertThat(properties.search().dailyLimit()).isEqualTo(20);
         assertThat(properties.search().timeLimitSeconds()).isEqualTo(40);
         assertThat(properties.search().seedDir()).isEmpty();

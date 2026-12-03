@@ -635,3 +635,15 @@ Filling the page cache with the pages of the 20 evaluation searches used no quot
 - One topic word: pages about careers that never write 職涯 (e.g. only 求職, 轉職) get half their score.
 - A topic word in a page title gets the ×3 title bonus like any keyword, so site names such as 「104職涯診所」 are lifted; lower `beatgoogle.topic.weight` if that is too strong.
 - Stage 6 evaluation queries and saved Google results were made before the topic; open for the team.
+
+## Change request: faster search, 3 pages per site (2026-12-03)
+
+**Decisions (user)**
+- **3 pages per site first** (`max-per-site` 2 → 3): for `Nvidia` (+ topic career), nvidia.com had 13 pages; with 2 places, its 75.5-point homepage sat at rank 7 below three 2.0-point unreadable pages, which looked like a bug.
+- **3 sub-pages per Google result** (`sub-pages` 5 → 3): the `Nvidia` search took ~14 s, mostly 12 pages of one host fetched one after another; most extra pages (app, privacy policy) were off-topic.
+- **Politeness delay 0.25 s** (0.5 s → 0.25 s; CLAUDE.md rule 6 updated): still one request at a time per host; saves ~3 s on a search with 12 pages of one site. Faster still risks HTTP 429 or blocks.
+- Every setting in `application.properties` has a comment line above it (a comment after a value on the same line would become part of the value).
+
+**Known limitations**
+- Fewer sub-pages: less chance to find a good page Google did not list.
+- `Nvidia`: related terms were `entity, active, value, pcs, description` (script/data words from the jobs site), so "Search again with them" would waste a search there.

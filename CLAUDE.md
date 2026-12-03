@@ -69,7 +69,7 @@ curl -G http://localhost:8080/api/search --data-urlencode "q=AI 代理"     # us
 5. **Tests run offline.** Use files in `src/test/resources/fixtures/` and fake
    implementations; a local `com.sun.net.httpserver.HttpServer` is allowed for fetcher
    tests. Never call a real site or the real search API in a test.
-6. **Be a polite crawler:** obey robots.txt, send a clear User-Agent, wait 0.5 s between
+6. **Be a polite crawler:** obey robots.txt, send a clear User-Agent, wait 0.25 s between
    requests to the same host, use timeouts, cap page size, depth and page count.
 7. **Never scrape or browser-automate Google.** Search goes through `SearchProvider`:
    `SerpApiProvider` (real Google results; key in env var `SERPAPI_API_KEY`) and
