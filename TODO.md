@@ -122,6 +122,13 @@ Legend: **[T]** test first, **[M]** manual check, **[D]** decision to record in 
 - [x] PLAN, README, HOW_IT_WORKS, CLAUDE.md rule 6 and the `/api/search` description updated
 - [ ] **[M]** User: run a new search and check the speed and ranking
 
+## Change request — Traditional Chinese page, tech dashboard style (2026-12-09)
+- [x] **[D]** Decisions (user): page text in Traditional Chinese; dark "tech dashboard" style (neon, grid, glowing cards); Simplified Chinese from results shown in Traditional
+- [x] `TextNormalizer.toTraditional` for display: Simplified text only, characters only (no Taiwan terms), Traditional text unchanged (郁, 台) **[T]**
+- [x] Page: titles, snippets, keyword counts and Google suggestions shown in Traditional; score bar; empty fields left out **[T]**
+- [x] README updated
+- [ ] **[M]** User: check the page on a computer and a phone
+
 ## Phase 6 — Stage 6: LLM Comparison
 > **On hold: the team is reviewing the draft plan (PLAN.md, Stage 6, section 6.5 lists the
 > open decisions).** The tasks below are the proposal and may change.

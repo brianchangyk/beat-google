@@ -1,124 +1,209 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<html lang="zh-Hant-TW" xmlns:th="http://www.thymeleaf.org">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
   <title th:text="${search} ? ${q} + ' – BeatGoogle' : 'BeatGoogle'">BeatGoogle</title>
   <style>
-    :root { --text: #1f2328; --muted: #656d76; --line: #d8dee4; --accent: #1a5fb4; --bg: #ffffff; --soft: #f4f6f8;
-            --up: #1a7f37; --down: #cf222e; }
+    :root {
+      --bg: #050812; --panel: rgba(13, 20, 38, .78); --panel-solid: #0d1426;
+      --line: rgba(56, 189, 248, .18); --line-strong: rgba(56, 189, 248, .45);
+      --text: #e2e8f0; --muted: #8494b0; --dim: #56647e;
+      --cyan: #22d3ee; --violet: #a78bfa; --green: #34d399; --red: #fb7185; --amber: #fbbf24;
+      --glow: 0 0 0 1px rgba(34, 211, 238, .35), 0 0 18px rgba(34, 211, 238, .18);
+      --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, "Noto Sans Mono CJK TC", monospace;
+      --sans: system-ui, -apple-system, "Segoe UI", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+    }
     * { box-sizing: border-box; }
-    body { margin: 0; background: var(--bg); color: var(--text);
-           font-family: system-ui, -apple-system, "Segoe UI", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
-           line-height: 1.5; }
-    main { max-width: 860px; margin: 0 auto; padding: 24px 16px 48px; }
-    h1 { font-size: 1.6rem; margin: 0 0 4px; }
-    h1 span { color: var(--accent); }
-    .tagline { color: var(--muted); margin: 0 0 16px; font-size: .95rem; }
-    form .row { display: flex; gap: 8px; }
-    input[type=text] { flex: 1; min-width: 0; font-size: 1.05rem; padding: 10px 12px; border: 1px solid var(--line);
-                       border-radius: 8px; }
-    button { font-size: 1rem; padding: 10px 18px; border: 0; border-radius: 8px; background: var(--accent); color: #fff;
-             cursor: pointer; }
-    button[disabled] { opacity: .6; cursor: wait; }
-    .options { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 10px 0 4px; font-size: .95rem; }
+    html { background: var(--bg); }
+    body {
+      margin: 0; min-height: 100vh; color: var(--text); font-family: var(--sans); line-height: 1.55;
+      background:
+        radial-gradient(ellipse 80% 50% at 50% -10%, rgba(34, 211, 238, .14), transparent 70%),
+        radial-gradient(ellipse 60% 40% at 100% 0%, rgba(167, 139, 250, .10), transparent 70%),
+        linear-gradient(rgba(56, 189, 248, .05) 1px, transparent 1px) 0 0 / 32px 32px,
+        linear-gradient(90deg, rgba(56, 189, 248, .05) 1px, transparent 1px) 0 0 / 32px 32px,
+        var(--bg);
+    }
+    main { max-width: 880px; margin: 0 auto; padding: 28px 16px 56px; }
+    a { color: inherit; }
+
+    /* header */
+    .topbar { display: flex; justify-content: space-between; align-items: center; gap: 12px;
+              font: 12px/1 var(--mono); color: var(--muted); letter-spacing: .08em; text-transform: uppercase; }
+    .status::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 8px; border-radius: 50%;
+                      background: var(--green); box-shadow: 0 0 8px var(--green); vertical-align: 1px; }
+    h1 { margin: 18px 0 6px; font: 700 clamp(1.7rem, 5vw, 2.4rem)/1.1 var(--mono); letter-spacing: .04em; }
+    h1 .slash { color: var(--cyan); text-shadow: 0 0 14px rgba(34, 211, 238, .7); }
+    h1 .g { background: linear-gradient(90deg, var(--cyan), var(--violet)); -webkit-background-clip: text;
+            background-clip: text; color: transparent; }
+    .tagline { margin: 0 0 22px; color: var(--muted); font-size: .95rem; }
+    .tagline b { color: var(--cyan); font-weight: 600; }
+
+    /* search panel */
+    .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px;
+             backdrop-filter: blur(6px); }
+    .search { position: relative; }
+    .search::before, .search::after { content: ""; position: absolute; width: 14px; height: 14px; border: 2px solid var(--cyan); }
+    .search::before { top: -1px; left: -1px; border-right: 0; border-bottom: 0; border-top-left-radius: 12px; }
+    .search::after { bottom: -1px; right: -1px; border-left: 0; border-top: 0; border-bottom-right-radius: 12px; }
+    .row { display: flex; gap: 10px; }
+    .field { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 0 14px;
+             background: rgba(2, 6, 18, .7); border: 1px solid var(--line-strong); border-radius: 8px; }
+    .field:focus-within { box-shadow: var(--glow); border-color: var(--cyan); }
+    .prompt { font: 600 1rem var(--mono); color: var(--cyan); }
+    input[type=text] { flex: 1; min-width: 0; padding: 12px 0; border: 0; outline: 0; background: transparent;
+                       color: var(--text); font: 1.05rem var(--sans); }
+    input[type=text]::placeholder { color: var(--dim); }
+    button { padding: 0 22px; border: 1px solid var(--cyan); border-radius: 8px; cursor: pointer;
+             background: linear-gradient(135deg, rgba(34, 211, 238, .22), rgba(167, 139, 250, .22));
+             color: #fff; font: 600 1rem var(--sans); letter-spacing: .1em; }
+    button:hover { box-shadow: var(--glow); }
+    button[disabled] { opacity: .55; cursor: wait; }
+    .options { display: flex; flex-wrap: wrap; gap: 6px 20px; margin: 12px 0 0; font-size: .92rem; }
+    .options label { display: inline-flex; align-items: center; gap: 7px; cursor: pointer; }
+    .options input { accent-color: var(--cyan); width: 15px; height: 15px; }
     .options small { color: var(--muted); }
-    .budget, .hint { color: var(--muted); font-size: .85rem; margin: 4px 0; }
-    #searching { display: none; margin: 12px 0; padding: 10px 12px; background: var(--soft); border-radius: 8px; }
-    .error { margin: 16px 0; padding: 10px 12px; border-radius: 8px; background: #fff1f0; color: #a40e26; }
-    .summary { margin: 20px 0 8px; color: var(--muted); font-size: .9rem; }
-    .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 12px; align-items: center; }
-    .chips b { font-size: .85rem; color: var(--muted); font-weight: 600; margin-right: 4px; }
-    .chip { background: var(--soft); border: 1px solid var(--line); border-radius: 999px; padding: 2px 10px; font-size: .85rem; }
-    ol { list-style: none; padding: 0; margin: 0; }
-    .result { padding: 14px 0; border-top: 1px solid var(--line); display: flex; gap: 12px; }
-    .rank { min-width: 2.2em; color: var(--muted); font-variant-numeric: tabular-nums; padding-top: 2px; }
+    .stats { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 12px 0 0; padding-top: 12px;
+             border-top: 1px dashed var(--line); font: 12px/1.6 var(--mono); color: var(--muted); }
+    .stats b { color: var(--cyan); font-weight: 600; }
+    .hint { margin: 8px 0 0; color: var(--dim); font-size: .82rem; }
+
+    /* states */
+    #searching { display: none; margin: 16px 0 0; padding: 12px 14px; border: 1px solid var(--line-strong); border-radius: 8px;
+                 background: var(--panel-solid); font: .9rem var(--mono); color: var(--cyan); position: relative; overflow: hidden; }
+    #searching::after { content: ""; position: absolute; inset: 0; width: 30%;
+                        background: linear-gradient(90deg, transparent, rgba(34, 211, 238, .25), transparent);
+                        animation: scan 1.4s linear infinite; }
+    @keyframes scan { from { transform: translateX(-100%); } to { transform: translateX(400%); } }
+    .error { margin: 16px 0 0; padding: 12px 14px; border: 1px solid rgba(251, 113, 133, .5); border-radius: 8px;
+             background: rgba(251, 113, 133, .08); color: var(--red); font-size: .92rem; }
+    .error::before { content: "錯誤 › "; font-family: var(--mono); font-weight: 700; }
+
+    /* summary */
+    .summary { margin: 24px 0 8px; font: 12.5px/1.7 var(--mono); color: var(--muted); }
+    .summary b, .summary .v { color: var(--text); font-weight: 600; }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 12px; align-items: center; }
+    .chips > b { font: 600 11px var(--mono); letter-spacing: .1em; color: var(--violet); margin-right: 6px; }
+    .chip { padding: 3px 11px; border: 1px solid rgba(167, 139, 250, .4); border-radius: 999px; font-size: .85rem;
+            background: rgba(167, 139, 250, .08); color: var(--text); text-decoration: none; }
+    a.chip:hover { border-color: var(--violet); box-shadow: 0 0 10px rgba(167, 139, 250, .35); }
+
+    /* results */
+    ol { list-style: none; padding: 0; margin: 12px 0 0; display: grid; gap: 12px; }
+    .result { display: flex; gap: 14px; padding: 14px 16px; background: var(--panel); border: 1px solid var(--line);
+              border-radius: 10px; transition: border-color .15s, box-shadow .15s; }
+    .result:hover { border-color: var(--line-strong); box-shadow: var(--glow); }
+    .rank { min-width: 2.2em; font: 700 1.25rem/1.3 var(--mono); color: var(--cyan); text-shadow: 0 0 10px rgba(34, 211, 238, .5); }
     .body { min-width: 0; flex: 1; }
-    .title { font-size: 1.08rem; color: var(--accent); text-decoration: none; overflow-wrap: anywhere; }
-    .title:hover { text-decoration: underline; }
-    .url { color: #1f6f3a; font-size: .85rem; overflow-wrap: anywhere; }
-    .meta { font-size: .85rem; color: var(--muted); display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 2px; }
-    .score { font-weight: 600; color: var(--text); }
-    .up { color: var(--up); font-weight: 600; } .down { color: var(--down); font-weight: 600; } .same { color: var(--muted); }
-    .snippet { font-size: .92rem; margin: 4px 0 0; }
-    .note { font-size: .8rem; color: #8a6d00; margin-top: 2px; }
-    footer { margin-top: 32px; color: var(--muted); font-size: .85rem; }
-    footer a { color: var(--accent); }
-    @media (max-width: 560px) { h1 { font-size: 1.35rem; } .result { gap: 8px; } button { padding: 10px 14px; } }
+    .title { font-size: 1.08rem; font-weight: 600; color: #f1f5f9; text-decoration: none; overflow-wrap: anywhere; }
+    .title:hover { color: var(--cyan); }
+    .url { margin-top: 2px; font: 12.5px var(--mono); color: var(--green); opacity: .85; overflow-wrap: anywhere; }
+    .meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin-top: 8px; font: 12.5px var(--mono); color: var(--muted); }
+    .score { display: inline-flex; align-items: center; gap: 8px; color: var(--text); font-weight: 600; }
+    .bar { width: 72px; height: 6px; border-radius: 3px; background: rgba(56, 189, 248, .12); overflow: hidden; }
+    .bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--cyan), var(--violet));
+             box-shadow: 0 0 8px rgba(34, 211, 238, .6); }
+    .tag { padding: 1px 8px; border: 1px solid var(--line); border-radius: 4px; }
+    .up { color: var(--green); font-weight: 700; } .down { color: var(--red); font-weight: 700; } .same { color: var(--dim); }
+    .snippet { margin: 8px 0 0; font-size: .9rem; color: #b6c2d6; }
+    .note { margin-top: 6px; font-size: .8rem; color: var(--amber); }
+    .note::before { content: "⚠ "; }
+
+    footer { margin-top: 36px; padding-top: 14px; border-top: 1px solid var(--line); font: 12px var(--mono); color: var(--dim); }
+    footer a { color: var(--cyan); }
+
+    @media (max-width: 560px) {
+      .row { flex-direction: column; } button { padding: 11px; }
+      .result { gap: 10px; padding: 12px; } .rank { min-width: 1.8em; font-size: 1.05rem; }
+      .topbar .build { display: none; }
+    }
+    @media (prefers-reduced-motion: reduce) { #searching::after { animation: none; } }
   </style>
 </head>
 <body>
 <main>
-  <h1>Beat<span>Google</span></h1>
-  <p class="tagline">Re-ranks Google's results by how much each page is about your keywords.</p>
+  <div class="topbar">
+    <span class="status">系統運作中</span>
+    <span class="build">NCCU · DSA · v1.0</span>
+  </div>
+  <h1>BEAT<span class="slash">//</span><span class="g">GOOGLE</span></h1>
+  <p class="tagline"><b>職涯</b>主題搜尋引擎 · 依照網頁內容與關鍵字的相關程度，重新排序 Google 的搜尋結果</p>
 
-  <form method="get" action="/" onsubmit="document.getElementById('go').disabled = true;
+  <form class="panel search" method="get" action="/" onsubmit="document.getElementById('go').disabled = true;
         document.getElementById('searching').style.display = 'block';">
     <div class="row">
-      <input type="text" name="q" th:value="${q}" placeholder="e.g. 郁方 政大, ai agent" maxlength="100" autofocus>
-      <button id="go" type="submit">Search</button>
+      <label class="field">
+        <span class="prompt" aria-hidden="true">&gt;_</span>
+        <input type="text" name="q" th:value="${q}" placeholder="輸入關鍵字，例如：軟體工程師 面試、resume tips"
+               maxlength="100" autofocus aria-label="搜尋關鍵字">
+      </label>
+      <button id="go" type="submit">搜尋</button>
     </div>
     <div class="options">
       <label><input type="checkbox" name="expand" value="true" th:checked="${expand}">
-        Use related terms <small>(free)</small></label>
+        使用相關詞 <small>（免費）</small></label>
       <label><input type="checkbox" name="extraSearch" value="true" th:checked="${extraSearch}">
-        Search again with them <small>(uses 1 more search)</small></label>
+        用相關詞再搜一次 <small>（多用 1 次搜尋額度）</small></label>
     </div>
-    <p class="budget">Searches left today: <b th:text="${leftToday}">20</b> · this month: <b th:text="${leftMonth}">180</b></p>
-    <p class="hint">Separate keywords with spaces or commas; "quotes" keep a phrase. A new search can take up to a minute;
-      a search made before is instant and free.</p>
+    <div class="stats">
+      <span>今日剩餘 <b th:text="${leftToday}">20</b> 次</span>
+      <span>本月剩餘 <b th:text="${leftMonth}">180</b> 次</span>
+    </div>
+    <p class="hint">關鍵字以空格或逗號分隔，用引號「」或 "" 可保留完整詞組。新的搜尋最多需要一分鐘；搜尋過的查詢會立即顯示，且不扣額度。</p>
   </form>
 
-  <div id="searching">Searching… downloading Google's results and the pages they link to.</div>
+  <div id="searching" role="status">搜尋中… 正在取得 Google 結果並下載相關網頁</div>
 
   <div class="error" th:if="${error}" th:text="${error}">error</div>
 
   <section th:if="${search}">
     <p class="summary">
-      <span th:text="${search.pages}">21</span> pages ranked from
-      <span th:text="${search.googleResults}">7</span> Google results
-      (<span th:text="${search.locale}">google.com</span>,
-      <span th:text="${search.fromCache} ? 'searched before: free' : 'new search'">new search</span>)
+      從 <span class="v" th:text="${search.googleResults}">7</span> 筆 Google 結果中評比
+      <span class="v" th:text="${search.pages}">21</span> 個網頁 ·
+      <span th:text="${search.locale}">google.com.tw</span> ·
+      <span th:text="${search.fromCache} ? '已搜尋過（免費）' : '新的搜尋'">新的搜尋</span><br>
+      <th:block th:if="${search.topic}">主題 <b th:text="${search.topic}">職涯</b> 會自動加入每次搜尋，實際送給 Google 的查詢：<b th:text="${search.query}">AI 代理 職涯</b></th:block>
     </p>
-    <p class="summary" th:if="${search.topic}">Topic <b th:text="${search.topic}">職涯</b> is added to every search:
-      Google was asked <b th:text="${search.query}">AI 代理 職涯</b></p>
 
     <div class="chips" th:if="${expand}">
-      <b>Related terms</b>
+      <b>相關詞</b>
       <span class="chip" th:each="t : ${search.relatedTerms}" th:text="${t.term()}"
-            th:title="|on ${t.pages()} of the top pages, ${t.count()} times|">term</span>
-      <span class="chip" th:if="${#lists.isEmpty(search.relatedTerms)}">none found</span>
+            th:title="|出現在 ${t.pages()} 個前段網頁，共 ${t.count()} 次|">term</span>
+      <span class="chip" th:if="${#lists.isEmpty(search.relatedTerms)}">沒有找到</span>
     </div>
-    <p class="summary" th:if="${search.extraQuery}">Also searched: <b th:text="${search.extraQuery}">query</b></p>
+    <p class="summary" th:if="${search.extraQuery}">也搜尋了：<b th:text="${search.extraQuery}">query</b></p>
     <div class="chips" th:unless="${#lists.isEmpty(search.googleRelatedSearches)}">
-      <b>Google suggests</b>
+      <b>Google 建議</b>
       <a class="chip" th:each="s : ${search.googleRelatedSearches}" th:text="${s}"
          th:href="@{/(q=${s}, expand=${expand})}">suggestion</a>
     </div>
 
     <ol>
       <li class="result" th:each="r : ${search.results}">
-        <div class="rank" th:text="${r.rank()}">1</div>
+        <div class="rank" th:text="${#numbers.formatInteger(r.rank(), 2)}">01</div>
         <div class="body">
           <a class="title" th:href="${r.url()}" th:text="${r.title()}" target="_blank" rel="noopener noreferrer">Title</a>
           <div class="url" th:text="${r.displayUrl()}">example.com/page</div>
           <div class="meta">
-            <span class="score" th:text="|score ${r.score()}|">score 49.0</span>
-            <span><span th:text="${r.source()}">Google #3</span>
-              <span th:if="${r.change()}" th:class="${r.changeClass()}" th:text="${r.change()}">↑1</span></span>
-            <span th:if="${r.before()}" th:text="${r.before()}">was #5</span>
-            <span th:if="${r.counts()}" th:text="${r.counts()}">郁方 ×44 · 政大 ×3</span>
+            <span class="score">分數 <span th:text="${r.score()}">49.0</span>
+              <span class="bar" aria-hidden="true"><i th:style="|width: ${r.bar()}%|"></i></span></span>
+            <span class="tag"><span th:text="${r.source()}">Google #3</span>
+              <span th:unless="${#strings.isEmpty(r.change())}" th:class="${r.changeClass()}" th:text="${r.change()}">↑1</span></span>
+            <span th:unless="${#strings.isEmpty(r.before())}" th:text="${r.before()}">原 #5</span>
+            <span th:unless="${#strings.isEmpty(r.counts())}" th:text="${r.counts()}">郁方 ×44 · 政大 ×3</span>
           </div>
-          <p class="snippet" th:if="${r.snippet()}" th:text="${r.snippet()}">snippet</p>
-          <div class="note" th:if="${r.note()}" th:text="${r.note()}">note</div>
+          <p class="snippet" th:unless="${#strings.isEmpty(r.snippet())}" th:text="${r.snippet()}">snippet</p>
+          <div class="note" th:unless="${#strings.isEmpty(r.note())}" th:text="${r.note()}">note</div>
         </div>
       </li>
     </ol>
   </section>
 
   <footer>
-    NCCU Data Structures course project ·
-    <a href="/swagger-ui.html">API documentation (Swagger)</a>
+    政大資料結構課程專題 ·
+    <a href="/swagger-ui.html">API 文件（Swagger）</a>
   </footer>
 </main>
 </body>

@@ -124,6 +124,6 @@ class SearchTopicTest {
         String html = mvc.perform(get("/").param("q", "AI 工程師"))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
-        assertThat(html).contains("Topic <b>職涯</b>").contains("<b>AI 工程師 職涯</b>");
+        assertThat(html).contains("主題 <b>職涯</b>").contains("<b>AI 工程師 職涯</b>");
     }
 }

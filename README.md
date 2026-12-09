@@ -27,10 +27,12 @@ Traditional Chinese, Simplified Chinese, English and mixed queries are supported
 
 ### The search page (Stage 5)
 Start the app (`./mvnw spring-boot:run`) and open **http://localhost:8080/**: type keywords,
-optionally tick "Use related terms" (free) or "Search again with them" (1 more search), and
-press Search. Each result shows its score, where it came from (Google #n with ↑/↓, or "Found
-via Google #n"), and how often your keywords appear. The page shows how many new searches are
-left today and this month.
+optionally tick 「使用相關詞」 (free) or 「用相關詞再搜一次」 (1 more search), and press 搜尋.
+Each result shows its score with a bar, where it came from (Google #n with ↑/↓, or 「經由 Google
+#n 找到」), and how often your keywords appear. The page shows how many new searches are left
+today and this month. The page is in Traditional Chinese with a dark "tech dashboard" style;
+Simplified Chinese titles, snippets and Google suggestions are shown in Traditional characters
+(the links and the JSON API are unchanged).
 
 **Topic:** every search is kept on the site's topic, **職涯** (career). The topic is added to
 the query sent to Google (`軟體工程師` → `軟體工程師 職涯`; English-only queries get `career`) and

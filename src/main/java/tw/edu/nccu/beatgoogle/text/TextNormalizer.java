@@ -1,5 +1,6 @@
 package tw.edu.nccu.beatgoogle.text;
 
+import com.github.houbb.opencc4j.util.ZhConverterUtil;
 import com.github.houbb.opencc4j.util.ZhTwConverterUtil;
 import java.text.Normalizer;
 import java.util.Locale;
@@ -33,6 +34,32 @@ public class TextNormalizer {
         // sentence in the HTML source must not split a word.
         s = SPACE_BETWEEN_CJK.matcher(s).replaceAll("");
         return WHITESPACE.matcher(s).replaceAll(" ").strip();
+    }
+
+    /**
+     * For display: Simplified Chinese text shown in Traditional characters (软件工程师 → 軟件工程師).
+     * Characters only, no Taiwan terms, so names stay as written (博客园 → 博客園, not 部落格園);
+     * case and spacing are kept. Only Simplified text is converted:
+     * text with a Simplified-only character (职, 发), or text that Simplified conversion leaves
+     * unchanged but Traditional conversion changes (软件). Traditional text stays exactly as
+     * written (the converter would otherwise turn the surname 郁 into 鬱 and 台 into 臺).
+     * {@code null} gives an empty string.
+     */
+    public static String toTraditional(String text) {
+        if (text == null || text.isEmpty()) {
+            return "";
+        }
+        String traditional = ZhConverterUtil.toTraditional(text);
+        if (traditional.equals(text)) {
+            return text;
+        }
+        for (int i = 0; i < text.length(); i++) {
+            char c = text.charAt(i);
+            if (ZhConverterUtil.isSimple(c) && !ZhConverterUtil.isTraditional(c)) {
+                return traditional;
+            }
+        }
+        return ZhConverterUtil.toSimple(text).equals(text) ? traditional : text;
     }
 
     /** {@code true} if {@code text} contains at least one Chinese character. */
