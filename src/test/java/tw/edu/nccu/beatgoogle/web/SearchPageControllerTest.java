@@ -49,7 +49,6 @@ class SearchPageControllerTest {
             return new FakePageFetcher()
                     .html("https://weak.tw/", "<title>首頁</title><p>代理</p>")
                     .html("https://strong.tw/", "<title>AI 代理</title><p>機器學習 代理 代理</p>")
-                    .html("https://cn.test/", "<title>软件工程师职业发展</title><p>软件 工程师 软件</p>")
                     .html("https://evil.test/", "<title>&lt;script&gt;alert(1)&lt;/script&gt; ai</title><p>ai</p>");
         }
 
@@ -67,10 +66,6 @@ class SearchPageControllerTest {
                     if (query.contains("nokey")) {
                         throw new SearchException(SearchException.Kind.NOT_CONFIGURED,
                                 "SerpApi key missing: put SERPAPI_API_KEY=... in .env");
-                    }
-                    if (query.contains("软件")) {
-                        return new ProviderResult(List.of(new SearchHit(1, "https://cn.test/", "软件", "面试技巧与简历")),
-                                List.of("软件工程师 面试"));
                     }
                     if (query.contains("evil")) {
                         return ProviderResult.of(List.of(new SearchHit(1, "https://evil.test/", "evil", "evil ai")));
@@ -128,19 +123,8 @@ class SearchPageControllerTest {
     }
 
     @Test
-    void simplifiedChineseResultsAreShownInTraditional() throws Exception {
-        String html = page("q", "软件");
-        assertThat(html).contains("軟件工程師職業發展</a>");            // page title
-        assertThat(html).contains("面試技巧與簡歷");                      // Google's snippet
-        assertThat(html).contains("軟件工程師 面試");                     // Google's suggestion
-        assertThat(html).contains("軟件 ×");                             // keyword counts
-        assertThat(html).doesNotContain("软件工程师职业发展", "面试技巧与简历");
-        assertThat(html).contains("href=\"https://cn.test/\"");          // the link itself is unchanged
-    }
-
-    @Test
     void emptyFieldsAreLeftOut() throws Exception {
-        String html = page("q", "软件");                                   // readable page: no note, no rank before
+        String html = page("q", "AI 代理");                                // readable pages: no note, no rank before
         assertThat(html).doesNotContain("class=\"note\"", "<span></span>");
     }
 

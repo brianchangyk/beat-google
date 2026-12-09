@@ -123,9 +123,9 @@ Legend: **[T]** test first, **[M]** manual check, **[D]** decision to record in 
 - [ ] **[M]** User: run a new search and check the speed and ranking
 
 ## Change request — Traditional Chinese page, tech dashboard style (2026-12-09)
-- [x] **[D]** Decisions (user): page text in Traditional Chinese; dark "tech dashboard" style (neon, grid, glowing cards); Simplified Chinese from results shown in Traditional
-- [x] `TextNormalizer.toTraditional` for display: Simplified text only, characters only (no Taiwan terms), Traditional text unchanged (郁, 台) **[T]**
-- [x] Page: titles, snippets, keyword counts and Google suggestions shown in Traditional; score bar; empty fields left out **[T]**
+- [x] **[D]** Decisions (user): page text in Traditional Chinese; dark "tech dashboard" style (neon, grid, glowing cards)
+- [x] Page: Chinese labels, score bar, empty fields left out **[T]**
+- [x] **[D]** Display conversion of Simplified results to Traditional tried and removed (user): titles, snippets and keywords are shown as written; matching is unchanged **[T]**
 - [x] README updated
 - [ ] **[M]** User: check the page on a computer and a phone
 

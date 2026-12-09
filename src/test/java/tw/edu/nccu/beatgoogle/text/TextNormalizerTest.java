@@ -30,28 +30,6 @@ class TextNormalizerTest {
         assertThat(normalizer.normalize("   ")).isEmpty();
     }
 
-    @ParameterizedTest
-    @CsvSource(delimiter = '|', value = {
-        "软件工程师职业发展|軟件工程師職業發展",   // Simplified -> Traditional characters
-        "面试技巧与简历|面試技巧與簡歷",
-        "软件|軟件",                                // only characters used in both scripts, still Simplified
-        "EdisonZhou - 博客园|EdisonZhou - 博客園",   // characters only: names are not changed into Taiwan terms
-        "Spring Boot 入门|Spring Boot 入門",        // English and spacing kept as they are
-        "'郁方 | 政治大學商學院'|'郁方 | 政治大學商學院'", // Traditional text unchanged (郁 is not turned into 鬱)
-        "台積電法說會|台積電法說會",                // 台 stays 台
-        "Python 教程|Python 教程",                  // no Simplified-only character: unchanged
-        "ai agent|ai agent",
-    })
-    void showsSimplifiedTextInTraditional(String input, String expected) {
-        assertThat(TextNormalizer.toTraditional(input)).isEqualTo(expected);
-    }
-
-    @Test
-    void toTraditionalNullAndBlank() {
-        assertThat(TextNormalizer.toTraditional(null)).isEmpty();
-        assertThat(TextNormalizer.toTraditional("")).isEmpty();
-    }
-
     @Test
     void detectsChineseCharacters() {
         assertThat(TextNormalizer.containsCjk("ai代理")).isTrue();

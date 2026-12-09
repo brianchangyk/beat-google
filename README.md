@@ -31,8 +31,7 @@ optionally tick 「使用相關詞」 (free) or 「用相關詞再搜一次」 (
 Each result shows its score with a bar, where it came from (Google #n with ↑/↓, or 「經由 Google
 #n 找到」), and how often your keywords appear. The page shows how many new searches are left
 today and this month. The page is in Traditional Chinese with a dark "tech dashboard" style;
-Simplified Chinese titles, snippets and Google suggestions are shown in Traditional characters
-(the links and the JSON API are unchanged).
+result titles and snippets are shown as the pages wrote them (Simplified pages stay Simplified).
 
 **Topic:** every search is kept on the site's topic, **職涯** (career). The topic is added to
 the query sent to Google (`軟體工程師` → `軟體工程師 職涯`; English-only queries get `career`) and

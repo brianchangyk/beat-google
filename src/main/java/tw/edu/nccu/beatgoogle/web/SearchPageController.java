@@ -20,12 +20,8 @@ import tw.edu.nccu.beatgoogle.search.RerankedResult;
 import tw.edu.nccu.beatgoogle.search.SearchException;
 import tw.edu.nccu.beatgoogle.search.Topic;
 import tw.edu.nccu.beatgoogle.text.QueryParser;
-import tw.edu.nccu.beatgoogle.text.TextNormalizer;
 
-/**
- * Stage 5: the search page at {@code /} (Thymeleaf template {@code index.html}), in Traditional
- * Chinese. Simplified Chinese from result pages and Google is shown in Traditional Chinese.
- */
+/** Stage 5: the search page at {@code /} (Thymeleaf template {@code index.html}), in Traditional Chinese. */
 @Controller
 public class SearchPageController {
 
@@ -35,7 +31,7 @@ public class SearchPageController {
             List<PageResult> results) {
     }
 
-    /** One result as shown on the page (everything already turned into display text, Simplified shown as Traditional). */
+    /** One result as shown on the page (everything already turned into display text). */
     public record PageResult(int rank, String title, String url, String displayUrl, String score, int bar,
             String source, String change, String changeClass, String before, String counts, String snippet,
             String note) {
@@ -59,16 +55,16 @@ public class SearchPageController {
             }
             String before = r.rankBefore() == null || r.rankBefore() == r.rank() ? "" : "原 #" + r.rankBefore();
             String note = r.usedSnippet() ? "無法讀取此頁（" + r.fetchError() + "），改用 Google 的標題與摘要評分" : "";
-            String title = r.title() == null || r.title().isBlank() ? displayUrl(r.url()) : TextNormalizer.toTraditional(r.title());
+            String title = r.title() == null || r.title().isBlank() ? displayUrl(r.url()) : r.title();
             int bar = maxScore > 0 ? (int) Math.round(100 * r.score() / maxScore) : 0;
             return new PageResult(r.rank(), title, r.url(), displayUrl(r.url()), String.format(Locale.ROOT, "%.1f", r.score()),
-                    bar, source, change, changeClass, before, counts(r.counts()), TextNormalizer.toTraditional(r.snippet()), note);
+                    bar, source, change, changeClass, before, counts(r.counts()), r.snippet(), note);
         }
 
         private static String counts(Map<String, KeywordCount> counts) {
             return counts.entrySet().stream()
                     .filter(e -> e.getValue().total() > 0)
-                    .map(e -> TextNormalizer.toTraditional(e.getKey()) + " ×" + e.getValue().total())
+                    .map(e -> e.getKey() + " ×" + e.getValue().total())
                     .collect(Collectors.joining(" · "));
         }
 
@@ -115,8 +111,7 @@ public class SearchPageController {
                         outcome.search().locale() == tw.edu.nccu.beatgoogle.search.SearchLocale.ZH_TW
                                 ? "google.com.tw" : "google.com",
                         outcome.search().fromCache(), outcome.googleResults(), outcome.results().size(),
-                        outcome.relatedTerms(), outcome.extraQuery(),
-                        outcome.search().relatedSearches().stream().map(TextNormalizer::toTraditional).toList(),
+                        outcome.relatedTerms(), outcome.extraQuery(), outcome.search().relatedSearches(),
                         outcome.results().stream().map(r -> PageResult.of(r, maxScore)).toList()));
             } catch (IllegalArgumentException | SearchException e) {
                 model.addAttribute("error", e.getMessage());

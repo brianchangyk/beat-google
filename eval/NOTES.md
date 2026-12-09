@@ -653,16 +653,13 @@ Filling the page cache with the pages of the 20 evaluation searches used no quot
 **Decisions (user)**
 - The search page is in **Traditional Chinese** (it was English since Stage 5); technical labels such as `Google #3` and `↑2` stay as they are.
 - **Dark "tech dashboard" style**: dark navy background with a grid, neon cyan/violet accents, monospace numbers, results as glowing cards with a score bar (score relative to the best result). No new files or libraries: all CSS is in `index.html`.
-- **Simplified Chinese is shown in Traditional characters** on the page (titles, snippets, keyword counts, Google's suggestions); links and the `/api/search` JSON are unchanged.
-- Only Simplified text is converted: text with a Simplified-only character (职, 发), or text that Simplified conversion leaves unchanged but Traditional conversion changes (软件). Converting everything would have changed Traditional titles: the surname 郁 → 鬱 (郁方's profile) and 台 → 臺 (台積電).
-- **Characters only, no Taiwan terms** for display (`ZhConverterUtil`, not `ZhTwConverterUtil`): with Taiwan terms, the site name 博客园 became 部落格園. Matching still uses Taiwan terms (unchanged).
 - Empty fields (no note, no rank before) are left out of the page; before, empty tags were written, which the new note icon (⚠) would have shown on every result.
+- **No display conversion of Simplified Chinese** (user decision, 2026-12-09). A first version (commit `5d4610a`) showed Simplified titles, snippets, keyword counts and Google suggestions in Traditional characters; it was removed in the next commit. Page text is shown as written, and keywords as typed (Stage 3 decision). Matching is unaffected either way: `TextNormalizer.normalize` still converts pages and keywords to Traditional with Taiwan terms before counting.
 
 **Verification**
-- `./mvnw test`: 326 run, 0 failures (new: 9 `toTraditional` cases, 2 page tests: Simplified results shown in Traditional, empty fields left out).
-- Offline preview without quota: `./mvnw spring-boot:run -Dspring-boot.run.arguments="--server.port=8081 --beatgoogle.search.provider=file --beatgoogle.topic.zh= --beatgoogle.topic.en="`, then `http://localhost:8081/?q=机器学习 教程`: 16 results, all titles in Traditional characters (博客园 → 博客園).
+- `./mvnw test`: all tests pass (new page test: empty fields left out).
+- Offline preview without quota: `./mvnw spring-boot:run -Dspring-boot.run.arguments="--server.port=8081 --beatgoogle.search.provider=file --beatgoogle.topic.zh= --beatgoogle.topic.en="`, then `http://localhost:8081/?q=ai agent`.
 
 **Known limitations**
-- A Simplified title with a Simplified surname 郁 is still shown as 鬱 (the converter cannot tell the surname from the word).
-- A mostly Traditional title with one Simplified-only character is converted as a whole.
+- Results from Simplified Chinese pages are shown in Simplified characters.
 - `docs/HOW_IT_WORKS.md` still shows the English page labels.
