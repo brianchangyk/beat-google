@@ -21,6 +21,13 @@ public class TextNormalizer {
     private static final Pattern SPACE_BETWEEN_CJK =
             Pattern.compile("(?<=[" + CJK + "])\\s+(?=[" + CJK + "])");
     private static final Pattern WHITESPACE = Pattern.compile("\\s+");
+    /**
+     * 面 is both Traditional 面 (face, 面試, 面議) and Simplified for 麵 (noodle); the converter
+     * reads it as 麵 unless it sits in a Simplified phrase, so Traditional 面試 became 麵試. It is
+     * kept as 面 by hiding it behind a private-use character during the conversion.
+     */
+    private static final char MIAN = '面';
+    private static final char MIAN_PLACEHOLDER = '\uE000';
 
     /** Returns the canonical form of {@code text}; {@code null} gives an empty string. */
     public String normalize(String text) {
@@ -28,7 +35,8 @@ public class TextNormalizer {
             return "";
         }
         String s = Normalizer.normalize(text, Normalizer.Form.NFKC).toLowerCase(Locale.ROOT);
-        s = ZhTwConverterUtil.toTraditional(s);
+        s = ZhTwConverterUtil.toTraditional(s.replace(MIAN, MIAN_PLACEHOLDER))
+                .replace(MIAN_PLACEHOLDER, MIAN);
         // Chinese has no spaces between words, so a line break inside a Chinese
         // sentence in the HTML source must not split a word.
         s = SPACE_BETWEEN_CJK.matcher(s).replaceAll("");

@@ -19,6 +19,13 @@ class TextNormalizerTest {
         "'  AI \n\t agent  '|ai agent",  // whitespace collapse
         "'機器\n  學習'|機器學習",        // line break inside a Chinese word
         "AI 代理|ai 代理",                // Latin-Chinese space is kept
+        // regression (2026-12-10): the converter read Traditional 面 as Simplified 面 (noodle)
+        "軟體工程師面試|軟體工程師面試",  // was 軟體工程師麵試
+        "待遇面議|待遇面議",              // was 待遇麵議 (shown as a related term)
+        "畫面|畫面",                      // was 畫麵
+        "見面|見面",                      // was 見麵
+        "面试|面試",                      // Simplified 面试 still becomes 面試
+        "牛肉麵|牛肉麵",                  // a real 麵 stays 麵
     })
     void normalizes(String input, String expected) {
         assertThat(normalizer.normalize(input)).isEqualTo(expected);

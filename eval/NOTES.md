@@ -663,3 +663,12 @@ Filling the page cache with the pages of the 20 evaluation searches used no quot
 **Known limitations**
 - Results from Simplified Chinese pages are shown in Simplified characters.
 - `docs/HOW_IT_WORKS.md` still shows the English page labels.
+
+## Decision: site score stays `best` (2026-12-10)
+- **A "branch" site score was tried and dropped** (user decision). Formula: each page = own + 0.1 × its child branches, site = the home page's value. On the real `AI 代理` check it made the home page dominate (AWS: 220 of 289.6 points from the start page) and pages two levels down almost worthless (iThome: 10 pages, own scores 335 in total, added 3.4). A site whose best page sits deeper loses to a site with a better home page (home 5 → 10 → 100 scored 7.5, against 34 for a flat site with a 30-point home page; `best` gives 102 vs 34). `/api/sites` keeps `best` (default) and `sum`; search (`/api/search`) ranks single pages and never used a site score.
+
+## Bug fix: 面 became 麵 (2026-12-10)
+- **Cause**: `ZhTwConverterUtil.toTraditional` reads 面 as Simplified for 麵 (noodle) unless it is part of a Simplified phrase it knows (面试 → 面試 works), so Traditional text changed: 面試 → 麵試, 面議 → 麵議, 畫面 → 畫麵, 見面 → 見麵. Matching still worked (pages and keywords went through the same change), but related terms were shown as 麵議 / 麵試 on the page.
+- **Fix**: `TextNormalizer` hides 面 behind a private-use character during the conversion and puts it back. Regression tests in `TextNormalizerTest` (軟體工程師面試, 待遇面議, 畫面, 見面; Simplified 面试 still → 面試; 牛肉麵 stays). 321 tests pass.
+- **Background table**: `background-terms.json` was built with the old conversion, so its 868 terms with 麵/麪 were merged into 面 (counts added, capped at the 433 pages). It was not rebuilt from the page cache: the cache now holds today's career searches (604 pages), which would make career words look common (數據分析師 0 → 14 pages) and weaken related terms. Limitation: a real noodle word (牛肉麵) is now stored as 牛肉面, so its background count reads 0.
+- **Check**: `資料分析師` (cached search, no quota) gives the same ranking and related-term scores as before; the term now reads 面議 (62.5).
