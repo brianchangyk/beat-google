@@ -111,6 +111,15 @@ class JobPageDetectorTest {
     }
 
     @Test
+    void detectsRecruitmentAnnouncementNewsPage() {
+        List<Keyword> keywords = List.of(new Keyword("永豐金控", 1.0, "永豐金控"), zhTopic);
+        WebPage news = page("https://sinopac.example/News/2022/2024.html",
+                "永豐金控 SinoPac Holdings (2890)",
+                "今年將招募二大類策略人才，儲備幹部(MA)以碩士(含)以上畢業為主；金融科技力的專業人才(PA)則鎖定國內、外學士。");
+        assertThat(detector.matches(news.url(), news.title(), news, false, keywords, zhTopic)).isTrue();
+    }
+
+    @Test
     void doesNotStripGenericTwoCharPrefixes() {
         assertThat(detector.companyTerms(parser.parse("台灣金控"), zhTopic))
                 .containsExactly("臺灣金控")

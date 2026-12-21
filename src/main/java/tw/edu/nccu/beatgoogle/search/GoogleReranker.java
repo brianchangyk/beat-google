@@ -158,7 +158,8 @@ public class GoogleReranker {
         SearchOutcome outcome = search.search(keywords, query, purpose);
         Map<String, List<SearchHit>> results = groupByUrl(outcome.hits());
         long deadline = System.nanoTime() + timeLimit.toNanos();
-        Map<String, Entry> pages = collectPages(results, crawlAll(results, keywords, options, deadline));
+        List<Keyword> crawlKeywords = typedKeywords(keywords, topic);
+        Map<String, Entry> pages = collectPages(results, crawlAll(results, crawlKeywords, options, deadline));
 
         List<RerankedResult> before = rank(pages, keywords, keywords, Map.of(), topic);
         if (!expand && !extraSearch) {
@@ -271,11 +272,14 @@ public class GoogleReranker {
      */
     private List<RerankedResult> rank(Map<String, Entry> pages, List<Keyword> scoring, List<Keyword> keywords,
             Map<String, Integer> rankBefore, Keyword topic) {
+        List<Keyword> typed = typedKeywords(keywords, topic);
         List<RerankedResult> unsorted = new ArrayList<>();
         for (Entry e : pages.values()) {
             PageScore page = scorer.scorePage(e.page, scoring);
             double coverage = PageScorer.coverage(page.counts(), keywords);
-            double score = page.ownScore() * coverage;
+            // The auto-added site topic (e.g. 職涯) alone must never score above 0 without any typed keyword.
+            double typedCoverage = PageScorer.coverage(page.counts(), typed);
+            double score = typedCoverage == 0 ? 0.0 : page.ownScore() * coverage;
             boolean jobMatch = jobDetector.matches(e.url, e.title, e.page, e.fetchError != null, keywords, topic);
             if (e.googleRank != null || e.extraRank != null || score > 0 || jobMatch) {
                 unsorted.add(new RerankedResult(0, e.url, e.title, score, page.ownScore(), coverage, page.counts(),
@@ -291,6 +295,20 @@ public class GoogleReranker {
                     rankBefore.get(r.url()), r.extraRank(), r.jobMatch()));
         }
         return ranked;
+    }
+
+    /** Returns the user's typed keywords (without the auto-added topic); falls back to {@code keywords} if empty. */
+    private static List<Keyword> typedKeywords(List<Keyword> keywords, Keyword topic) {
+        if (topic == null) {
+            return keywords;
+        }
+        List<Keyword> typed = new ArrayList<>();
+        for (Keyword k : keywords) {
+            if (!k.text().equals(topic.text())) {
+                typed.add(k);
+            }
+        }
+        return typed.isEmpty() ? keywords : typed;
     }
 
     /**

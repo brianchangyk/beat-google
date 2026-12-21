@@ -26,7 +26,7 @@ public class JobPageDetector {
     private static final List<String> JOB_TERMS = List.of(
             "職缺", "徵才", "招募", "招聘", "應徵", "應聘", "履歷", "投遞",
             "儲備幹部", "職位", "求職", "實習", "正職", "工作機會", "加入我們",
-            "人力銀行", "工作內容", "職務說明",
+            "人力銀行", "工作內容", "職務說明", "徵人", "誠徵", "策略人才",
             "careers", "career", "jobs", "job", "recruit", "recruitment",
             "hiring", "vacancy", "vacancies", "opening", "openings", "internship", "apply"
     );

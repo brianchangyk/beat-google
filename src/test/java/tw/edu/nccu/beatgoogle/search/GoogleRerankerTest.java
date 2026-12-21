@@ -506,6 +506,70 @@ class GoogleRerankerTest {
     }
 
     @Test
+    void topicOnlySubPagesScoreZeroAndAreExcludedAndCrawlPrioritizesTypedKeywords() {
+        // Regression from the real search "永豐金控": generic university career sub-pages
+        // ("關於學生職涯發展", "職涯諮詢") repeated 職涯 14–23 times with 0 mentions of 永豐金控
+        // and outranked Google's official sinopac.com result.
+        List<SearchHit> hits = List.of(
+                new SearchHit(1, "https://sinopac.test/news", "永豐金控 SinoPac Holdings", "永豐金控 職涯"),
+                new SearchHit(2, "https://nsysu.test/article", "永豐金控 校園分享", "永豐金控 職涯"));
+        StringBuilder manyLinks = new StringBuilder("<title>永豐金控 校園分享</title><p>永豐金控 職涯</p>");
+        // 5 generic topic links followed by 1 typed-keyword link; subPages = 5, so without
+        // prioritizing typed keywords the crawler wastes budget on topic links.
+        FakePageFetcher fetcher = new FakePageFetcher()
+                .html("https://sinopac.test/news",
+                        "<title>永豐金控 SinoPac Holdings</title><p>永豐金控 職涯</p>")
+                .html("https://nsysu.test/article",
+                        manyLinks.toString()
+                                + "<a href=\"/career1\">學生職涯發展</a>"
+                                + "<a href=\"/career2\">職涯諮詢</a>"
+                                + "<a href=\"/career3\">職涯平台</a>"
+                                + "<a href=\"/career4\">職涯規劃</a>"
+                                + "<a href=\"/career5\">職涯輔導</a>"
+                                + "<a href=\"/sinopac\">永豐金控介紹</a>")
+                .html("https://nsysu.test/career1", "<title>關於學生職涯發展</title><p>" + "職涯 ".repeat(22) + "</p>")
+                .html("https://nsysu.test/career2", "<title>職涯諮詢</title><p>" + "職涯 ".repeat(14) + "</p>")
+                .html("https://nsysu.test/career3", "<title>職涯平台</title><p>" + "職涯 ".repeat(10) + "</p>")
+                .html("https://nsysu.test/career4", "<title>職涯規劃</title><p>" + "職涯 ".repeat(10) + "</p>")
+                .html("https://nsysu.test/career5", "<title>職涯輔導</title><p>" + "職涯 ".repeat(10) + "</p>")
+                .html("https://nsysu.test/sinopac", "<title>永豐金控介紹</title><p>永豐金控 相關資訊</p>");
+        tw.edu.nccu.beatgoogle.model.Keyword topic = new tw.edu.nccu.beatgoogle.model.Keyword("職涯", 1.0, "職涯");
+        List<tw.edu.nccu.beatgoogle.model.Keyword> keywords = List.of(
+                new tw.edu.nccu.beatgoogle.model.Keyword("永豐金控", 1.0, "永豐金控"), topic);
+
+        List<RerankedResult> results = reranker(new FixedProvider(hits), fetcher, 3)
+                .rerank(keywords, "永豐金控 職涯", Purpose.DEVELOPMENT, false, false, false, topic).results();
+
+        // Topic-only sub-pages must be completely excluded; the 永豐金控 sub-page IS crawled and kept.
+        assertThat(results).extracting(RerankedResult::url).containsExactlyInAnyOrder(
+                "https://sinopac.test/news",
+                "https://nsysu.test/article",
+                "https://nsysu.test/sinopac");
+        assertThat(results).extracting(RerankedResult::url)
+                .doesNotContain("https://nsysu.test/career1", "https://nsysu.test/career2");
+    }
+
+    @Test
+    void topicOnlyGoogleResultScoresZero() {
+        List<SearchHit> hits = List.of(
+                new SearchHit(1, "https://career-only.test/", "職涯發展", "職涯 職涯 職涯"),
+                new SearchHit(2, "https://sinopac.test/", "永豐金控", "永豐金控"));
+        FakePageFetcher fetcher = new FakePageFetcher()
+                .html("https://career-only.test/", "<title>關於學生職涯發展</title><p>" + "職涯 ".repeat(20) + "</p>")
+                .html("https://sinopac.test/", "<title>永豐金控</title><p>永豐金控</p>");
+        tw.edu.nccu.beatgoogle.model.Keyword topic = new tw.edu.nccu.beatgoogle.model.Keyword("職涯", 1.0, "職涯");
+        List<tw.edu.nccu.beatgoogle.model.Keyword> keywords = List.of(
+                new tw.edu.nccu.beatgoogle.model.Keyword("永豐金控", 1.0, "永豐金控"), topic);
+
+        List<RerankedResult> results = reranker(new FixedProvider(hits), fetcher, 3)
+                .rerank(keywords, "永豐金控 職涯", Purpose.DEVELOPMENT, false, false, false, topic).results();
+
+        assertThat(results).extracting(RerankedResult::url)
+                .containsExactly("https://sinopac.test/", "https://career-only.test/");
+        assertThat(byUrl(results, "https://career-only.test/").score()).isZero();
+    }
+
+    @Test
     void noHits() {
         assertThat(rerank(new ArrayList<>(), new FakePageFetcher(), "zzz")).isEmpty();
     }
