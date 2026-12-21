@@ -443,6 +443,69 @@ class GoogleRerankerTest {
     }
 
     @Test
+    void companyJobPagesIncludingSubsidiariesArePinnedAboveHigherScoringPages() {
+        List<SearchHit> hits = List.of(
+                new SearchHit(1, "https://wiki.test/sinopac", "永豐金控 - 維基百科", "永豐金控 職涯 介紹"),
+                new SearchHit(2, "https://bank.test/careers", "永豐銀行 人才招募", "最新職缺列表"),
+                new SearchHit(3, "https://sinopac.test/home", "永豐金控 首頁", "永豐金控"));
+        FakePageFetcher fetcher = new FakePageFetcher()
+                .html("https://wiki.test/sinopac",
+                        "<title>永豐金控 職涯 介紹</title><p>" + "永豐金控 職涯 ".repeat(10) + "</p>")
+                .html("https://bank.test/careers",
+                        "<title>永豐銀行 人才招募</title><p>最新職缺列表，歡迎應徵儲備幹部。</p>")
+                .html("https://sinopac.test/home",
+                        "<title>永豐金控 首頁</title><p>永豐金控</p><a href=\"/ma\">儲備幹部招募</a>")
+                .html("https://sinopac.test/ma",
+                        "<title>永豐金控 儲備幹部招募</title><p>歡迎投遞履歷</p>");
+        tw.edu.nccu.beatgoogle.model.Keyword topic = new tw.edu.nccu.beatgoogle.model.Keyword("職涯", 1.0, "職涯");
+        List<tw.edu.nccu.beatgoogle.model.Keyword> keywords = List.of(
+                new tw.edu.nccu.beatgoogle.model.Keyword("永豐金控", 1.0, "永豐金控"), topic);
+
+        List<RerankedResult> results = reranker(new FixedProvider(hits), fetcher, 3)
+                .rerank(keywords, "永豐金控 職涯", Purpose.DEVELOPMENT, false, false, false, topic).results();
+
+        // /ma has score 1.5 (永豐金控 in title, no 職涯) and bank/careers has score 0 (永豐銀行, not 永豐金控),
+        // yet both are pinned strictly above wiki (score 26.0) and sinopac home (score 2.0).
+        assertThat(results).extracting(RerankedResult::url).containsExactly(
+                "https://sinopac.test/ma",
+                "https://bank.test/careers",
+                "https://wiki.test/sinopac",
+                "https://sinopac.test/home");
+        assertThat(results).extracting(RerankedResult::jobMatch).containsExactly(true, true, false, false);
+    }
+
+    @Test
+    void maxPerSiteIsStillEnforcedWithinPinnedJobTier() {
+        List<SearchHit> hits = List.of(
+                new SearchHit(1, "https://a.test/home", "台積電 首頁", "台積電"),
+                new SearchHit(2, "https://b.test/jobs", "台積電 職缺 - 人力銀行", "台積電 徵才"));
+        FakePageFetcher fetcher = new FakePageFetcher()
+                .html("https://a.test/home",
+                        "<title>台積電 首頁</title><p>" + "台積電 ".repeat(10) + "</p>"
+                                + "<a href=\"/j1\">職缺1</a><a href=\"/j2\">職缺2</a>"
+                                + "<a href=\"/j3\">職缺3</a><a href=\"/j4\">職缺4</a>")
+                .html("https://a.test/j1", "<title>台積電 職缺1</title><p>" + "台積電 ".repeat(5) + "</p>")
+                .html("https://a.test/j2", "<title>台積電 職缺2</title><p>" + "台積電 ".repeat(4) + "</p>")
+                .html("https://a.test/j3", "<title>台積電 職缺3</title><p>" + "台積電 ".repeat(3) + "</p>")
+                .html("https://a.test/j4", "<title>台積電 職缺4</title><p>" + "台積電 ".repeat(2) + "</p>")
+                .html("https://b.test/jobs", "<title>台積電 職缺</title><p>台積電</p>");
+
+        List<RerankedResult> results = reranker(new FixedProvider(hits), fetcher, 3)
+                .rerank(parser.parse("台積電"), "台積電", Purpose.DEVELOPMENT, false).results();
+
+        // Site a keeps at most 3 job pages before site b's job page; a's 4th job page still stays above non-job home.
+        assertThat(results).extracting(RerankedResult::url).containsExactly(
+                "https://a.test/j1",
+                "https://a.test/j2",
+                "https://a.test/j3",
+                "https://b.test/jobs",
+                "https://a.test/j4",
+                "https://a.test/home");
+        assertThat(results).extracting(RerankedResult::jobMatch)
+                .containsExactly(true, true, true, true, true, false);
+    }
+
+    @Test
     void noHits() {
         assertThat(rerank(new ArrayList<>(), new FakePageFetcher(), "zzz")).isEmpty();
     }

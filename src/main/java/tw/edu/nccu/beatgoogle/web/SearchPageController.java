@@ -34,7 +34,7 @@ public class SearchPageController {
     /** One result as shown on the page (everything already turned into display text). */
     public record PageResult(int rank, String title, String url, String displayUrl, String score, int bar,
             String source, String change, String changeClass, String before, String counts, String snippet,
-            String note) {
+            String note, boolean jobMatch) {
 
         /** @param maxScore the highest score of the list, for the score bar (0–100 % of it) */
         static PageResult of(RerankedResult r, double maxScore) {
@@ -58,7 +58,7 @@ public class SearchPageController {
             String title = r.title() == null || r.title().isBlank() ? displayUrl(r.url()) : r.title();
             int bar = maxScore > 0 ? (int) Math.round(100 * r.score() / maxScore) : 0;
             return new PageResult(r.rank(), title, r.url(), displayUrl(r.url()), String.format(Locale.ROOT, "%.1f", r.score()),
-                    bar, source, change, changeClass, before, counts(r.counts()), r.snippet(), note);
+                    bar, source, change, changeClass, before, counts(r.counts()), r.snippet(), note, r.jobMatch());
         }
 
         private static String counts(Map<String, KeywordCount> counts) {
@@ -104,7 +104,7 @@ public class SearchPageController {
             try {
                 Topic.Applied applied = topic.apply(RequestInputs.keywords(parser, q), q);
                 RerankOutcome outcome = reranker.rerank(applied.keywords(), applied.query(), Purpose.DEVELOPMENT,
-                        false, expand, extraSearch);
+                        false, expand, extraSearch, applied.topic());
                 double maxScore = maxScore(outcome);
                 model.addAttribute("search", new PageSearch(outcome.search().query(),
                         applied.topic() == null ? null : applied.topic().display(),

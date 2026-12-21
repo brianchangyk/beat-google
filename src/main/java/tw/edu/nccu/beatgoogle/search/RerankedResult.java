@@ -23,10 +23,12 @@ import tw.edu.nccu.beatgoogle.model.KeywordCount;
  * @param rankBefore with expansion: the rank before expansion ({@code null} without expansion,
  *                   or for pages only the extra search found)
  * @param extraRank  the rank in the extra search (Stage 4), else {@code null}
+ * @param jobMatch   {@code true} if the page is a job opening related to the searched company
+ *                   (or its group subsidiaries) and was pinned to the top
  */
 public record RerankedResult(int rank, String url, String title, double score, double ownScore, double coverage,
         Map<String, KeywordCount> counts, Integer googleRank, List<Integer> foundVia, String snippet,
-        String fetchError, Integer rankBefore, Integer extraRank) {
+        String fetchError, Integer rankBefore, Integer extraRank, boolean jobMatch) {
 
     /** {@code googleRank - rank} for Google results (positive = we moved it up), else {@code null}. */
     public Integer rankChange() {
