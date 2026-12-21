@@ -28,6 +28,8 @@ import tw.edu.nccu.beatgoogle.rank.PageScorer;
 import tw.edu.nccu.beatgoogle.rank.SiteCrawler;
 import tw.edu.nccu.beatgoogle.rank.TreeScorer;
 import tw.edu.nccu.beatgoogle.rank.TreeScorer.PageScore;
+import tw.edu.nccu.beatgoogle.rank.WordCounter;
+import tw.edu.nccu.beatgoogle.text.TextNormalizer;
 
 /**
  * Stage 3 (+ Stage 4): gets Google's results and ranks them together with the pages they lead to.
@@ -63,7 +65,8 @@ public class GoogleReranker {
     static final String TOO_SLOW = "too slow (search time limit)";
 
     private static final Comparator<RerankedResult> ORDER = Comparator
-            .comparingDouble(RerankedResult::score).reversed()
+            .comparing(RerankedResult::jobMatch, Comparator.reverseOrder())     // company job pages first
+            .thenComparing(Comparator.comparingDouble(RerankedResult::score).reversed())
             .thenComparing(r -> r.googleRank() == null)                         // Google results first
             .thenComparingInt(r -> r.googleRank() == null ? Integer.MAX_VALUE : r.googleRank())
             .thenComparingInt(r -> r.extraRank() == null ? Integer.MAX_VALUE : r.extraRank())
@@ -90,6 +93,7 @@ public class GoogleReranker {
     private final SiteCrawler crawler;
     private final TreeScorer scorer;
     private final KeywordExpander expander;
+    private final JobPageDetector jobDetector;
     private final int maxPerSite;
     private final java.time.Duration timeLimit;
 
@@ -101,18 +105,41 @@ public class GoogleReranker {
      */
     public GoogleReranker(SearchService search, PageFetcher fetcher, LinkPriority linkPriority,
             TreeScorer scorer, KeywordExpander expander, int subPages, int maxPerSite, java.time.Duration timeLimit) {
+        this(search, fetcher, linkPriority, scorer, expander, defaultJobDetector(), subPages, maxPerSite, timeLimit);
+    }
+
+    /**
+     * Full constructor with an explicit {@link JobPageDetector} for pinning company job pages.
+     */
+    public GoogleReranker(SearchService search, PageFetcher fetcher, LinkPriority linkPriority,
+            TreeScorer scorer, KeywordExpander expander, JobPageDetector jobDetector, int subPages, int maxPerSite,
+            java.time.Duration timeLimit) {
         this.search = search;
         this.fetcher = fetcher;
         this.crawler = new SiteCrawler(fetcher, linkPriority, 1, subPages + 1);
         this.scorer = scorer;
         this.expander = expander;
+        this.jobDetector = jobDetector;
         this.maxPerSite = maxPerSite;
         this.timeLimit = timeLimit;
     }
 
+    private static JobPageDetector defaultJobDetector() {
+        TextNormalizer normalizer = new TextNormalizer();
+        return new JobPageDetector(new WordCounter(normalizer), normalizer);
+    }
+
     /** Stage 3: search and rank, without expansion. */
     public RerankOutcome rerank(List<Keyword> keywords, String query, Purpose purpose, boolean refresh) {
-        return rerank(keywords, query, purpose, refresh, false, false);
+        return rerank(keywords, query, purpose, refresh, false, false, null);
+    }
+
+    /**
+     * Searches and ranks (without specifying a site topic to exclude from company detection).
+     */
+    public RerankOutcome rerank(List<Keyword> keywords, String query, Purpose purpose, boolean refresh,
+            boolean expand, boolean extraSearch) {
+        return rerank(keywords, query, purpose, refresh, expand, extraSearch, null);
     }
 
     /**
@@ -123,16 +150,18 @@ public class GoogleReranker {
      *                    always come from the cache when possible, to save the quota)
      * @param expand      Stage 4: learn related terms and rank again with them
      * @param extraSearch Stage 4: also search once more with the top related terms (implies {@code expand})
+     * @param topic       the site's topic keyword (excluded when checking company-name job priority), or {@code null}
      */
     public RerankOutcome rerank(List<Keyword> keywords, String query, Purpose purpose, boolean refresh,
-            boolean expand, boolean extraSearch) {
+            boolean expand, boolean extraSearch, Keyword topic) {
         FetchOptions options = FetchOptions.forKeywords(keywords, refresh);
         SearchOutcome outcome = search.search(keywords, query, purpose);
         Map<String, List<SearchHit>> results = groupByUrl(outcome.hits());
         long deadline = System.nanoTime() + timeLimit.toNanos();
-        Map<String, Entry> pages = collectPages(results, crawlAll(results, keywords, options, deadline));
+        List<Keyword> crawlKeywords = typedKeywords(keywords, topic);
+        Map<String, Entry> pages = collectPages(results, crawlAll(results, crawlKeywords, options, deadline));
 
-        List<RerankedResult> before = rank(pages, keywords, keywords, Map.of());
+        List<RerankedResult> before = rank(pages, keywords, keywords, Map.of(), topic);
         if (!expand && !extraSearch) {
             return new RerankOutcome(outcome, results.size(), before, List.of(), null);
         }
@@ -153,7 +182,7 @@ public class GoogleReranker {
 
         Map<String, Integer> rankBefore = new HashMap<>();
         before.forEach(r -> rankBefore.put(r.url(), r.rank()));
-        List<RerankedResult> after = rank(pages, KeywordExpander.withRelated(keywords, related), keywords, rankBefore);
+        List<RerankedResult> after = rank(pages, KeywordExpander.withRelated(keywords, related), keywords, rankBefore, topic);
         return new RerankOutcome(outcome, results.size(), after, related, extraQuery);
     }
 
@@ -238,29 +267,69 @@ public class GoogleReranker {
 
     /**
      * Scores every page with {@code scoring} (coverage only with the typed {@code keywords}),
-     * sorts with merge sort and the per-site rule, and numbers the list.
+     * sorts with merge sort (company job pages first, then score) and the per-site rule within
+     * each tier, and numbers the list.
      */
     private List<RerankedResult> rank(Map<String, Entry> pages, List<Keyword> scoring, List<Keyword> keywords,
-            Map<String, Integer> rankBefore) {
+            Map<String, Integer> rankBefore, Keyword topic) {
+        List<Keyword> typed = typedKeywords(keywords, topic);
         List<RerankedResult> unsorted = new ArrayList<>();
         for (Entry e : pages.values()) {
             PageScore page = scorer.scorePage(e.page, scoring);
             double coverage = PageScorer.coverage(page.counts(), keywords);
-            double score = page.ownScore() * coverage;
-            if (e.googleRank != null || e.extraRank != null || score > 0) {
+            // The auto-added site topic (e.g. 職涯) alone must never score above 0 without any typed keyword.
+            double typedCoverage = PageScorer.coverage(page.counts(), typed);
+            double score = typedCoverage == 0 ? 0.0 : page.ownScore() * coverage;
+            boolean jobMatch = jobDetector.matches(e.url, e.title, e.page, e.fetchError != null, keywords, topic);
+            if (e.googleRank != null || e.extraRank != null || score > 0 || jobMatch) {
                 unsorted.add(new RerankedResult(0, e.url, e.title, score, page.ownScore(), coverage, page.counts(),
-                        e.googleRank, List.copyOf(e.foundVia), e.snippet, e.fetchError, null, e.extraRank));
+                        e.googleRank, List.copyOf(e.foundVia), e.snippet, e.fetchError, null, e.extraRank, jobMatch));
             }
         }
-        List<RerankedResult> sorted = limitPerSite(MergeSort.sort(unsorted, ORDER));
+        List<RerankedResult> sorted = limitPerSiteByTier(MergeSort.sort(unsorted, ORDER));
         List<RerankedResult> ranked = new ArrayList<>();
         for (int i = 0; i < sorted.size(); i++) {
             RerankedResult r = sorted.get(i);
             ranked.add(new RerankedResult(i + 1, r.url(), r.title(), r.score(), r.ownScore(), r.coverage(),
                     r.counts(), r.googleRank(), r.foundVia(), r.snippet(), r.fetchError(),
-                    rankBefore.get(r.url()), r.extraRank()));
+                    rankBefore.get(r.url()), r.extraRank(), r.jobMatch()));
         }
         return ranked;
+    }
+
+    /** Returns the user's typed keywords (without the auto-added topic); falls back to {@code keywords} if empty. */
+    private static List<Keyword> typedKeywords(List<Keyword> keywords, Keyword topic) {
+        if (topic == null) {
+            return keywords;
+        }
+        List<Keyword> typed = new ArrayList<>();
+        for (Keyword k : keywords) {
+            if (!k.text().equals(topic.text())) {
+                typed.add(k);
+            }
+        }
+        return typed.isEmpty() ? keywords : typed;
+    }
+
+    /**
+     * Applies {@link #limitPerSite} inside the job-match tier and the regular tier separately, so
+     * all matched job pages stay above non-job pages while each tier still limits one site's share.
+     */
+    private List<RerankedResult> limitPerSiteByTier(List<RerankedResult> sorted) {
+        if (maxPerSite <= 0) {
+            return sorted;
+        }
+        List<RerankedResult> jobs = new ArrayList<>();
+        List<RerankedResult> others = new ArrayList<>();
+        for (RerankedResult r : sorted) {
+            (r.jobMatch() ? jobs : others).add(r);
+        }
+        if (jobs.isEmpty()) {
+            return limitPerSite(others);
+        }
+        List<RerankedResult> combined = new ArrayList<>(limitPerSite(jobs));
+        combined.addAll(limitPerSite(others));
+        return combined;
     }
 
     /**

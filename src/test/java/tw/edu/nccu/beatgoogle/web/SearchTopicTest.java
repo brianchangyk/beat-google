@@ -48,6 +48,8 @@ class SearchTopicTest {
             return new FakePageFetcher()
                     .html("https://jobs.tw/", "<title>工程師 職涯</title><p>工程師 職涯 規劃</p>")
                     .html("https://news.tw/", "<title>工程師 新聞</title><p>工程師 工程師 工程師</p>")
+                    .html("https://sinopac-wiki.tw/", "<title>永豐金控 職涯 百科</title><p>永豐金控 職涯 永豐金控 職涯 永豐金控</p>")
+                    .html("https://sinopac-bank.tw/careers", "<title>永豐銀行 人才招募</title><p>歡迎應徵最新職缺</p>")
                     .html("https://career.example/", "<title>AI careers</title><p>ai career ai career</p>");
         }
 
@@ -65,6 +67,11 @@ class SearchTopicTest {
                     SENT.add(query);
                     if (locale == SearchLocale.EN) {
                         return ProviderResult.of(List.of(new SearchHit(1, "https://career.example/", "c", "")));
+                    }
+                    if (query.contains("永豐金控")) {
+                        return ProviderResult.of(List.of(
+                                new SearchHit(1, "https://sinopac-wiki.tw/", "永豐金控", ""),
+                                new SearchHit(2, "https://sinopac-bank.tw/careers", "永豐銀行 人才招募", "")));
                     }
                     return ProviderResult.of(List.of(new SearchHit(1, "https://news.tw/", "n", ""),
                             new SearchHit(2, "https://jobs.tw/", "j", "")));
@@ -117,6 +124,23 @@ class SearchTopicTest {
         mvc.perform(get("/api/search").param("q", "a1 a2 a3 a4 a5"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.keywords.length()").value(6));
+    }
+
+    @Test
+    void companySearchPinsRelatedJobOpeningsAtTheTopAndShowsBadge() throws Exception {
+        mvc.perform(get("/api/search").param("q", "永豐金控"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.query").value("永豐金控 職涯"))
+                .andExpect(jsonPath("$.results[0].url").value("https://sinopac-bank.tw/careers"))
+                .andExpect(jsonPath("$.results[0].jobMatch").value(true))
+                .andExpect(jsonPath("$.results[1].url").value("https://sinopac-wiki.tw/"))
+                .andExpect(jsonPath("$.results[1].jobMatch").value(false));
+
+        String html = mvc.perform(get("/").param("q", "永豐金控"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        assertThat(html).contains("職缺優先");
+        assertThat(html.indexOf("sinopac-bank.tw/careers")).isLessThan(html.indexOf("sinopac-wiki.tw/"));
     }
 
     @Test

@@ -12,6 +12,7 @@ import tw.edu.nccu.beatgoogle.rank.TreeScorer;
 import tw.edu.nccu.beatgoogle.search.EvalCollector;
 import tw.edu.nccu.beatgoogle.search.FileSearchProvider;
 import tw.edu.nccu.beatgoogle.search.GoogleReranker;
+import tw.edu.nccu.beatgoogle.search.JobPageDetector;
 import tw.edu.nccu.beatgoogle.search.QueryBudget;
 import tw.edu.nccu.beatgoogle.search.SearchProvider;
 import tw.edu.nccu.beatgoogle.search.SearchService;
@@ -61,9 +62,10 @@ public class SearchConfig {
 
     @Bean
     GoogleReranker googleReranker(SearchService search, PageFetcher fetcher, LinkPriority linkPriority,
-            TreeScorer scorer, KeywordExpander expander, BeatGoogleProperties properties) {
-        return new GoogleReranker(search, fetcher, linkPriority, scorer, expander, properties.search().subPages(),
-                properties.search().maxPerSite(), java.time.Duration.ofSeconds(properties.search().timeLimitSeconds()));
+            TreeScorer scorer, KeywordExpander expander, JobPageDetector jobDetector, BeatGoogleProperties properties) {
+        return new GoogleReranker(search, fetcher, linkPriority, scorer, expander, jobDetector,
+                properties.search().subPages(), properties.search().maxPerSite(),
+                java.time.Duration.ofSeconds(properties.search().timeLimitSeconds()));
     }
 
     @Bean

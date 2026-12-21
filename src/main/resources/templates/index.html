@@ -106,6 +106,7 @@
     .bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--cyan), var(--violet));
              box-shadow: 0 0 8px rgba(34, 211, 238, .6); }
     .tag { padding: 1px 8px; border: 1px solid var(--line); border-radius: 4px; }
+    .tag.job { border-color: rgba(52, 211, 153, .55); background: rgba(52, 211, 153, .12); color: var(--green); font-weight: 600; }
     .up { color: var(--green); font-weight: 700; } .down { color: var(--red); font-weight: 700; } .same { color: var(--dim); }
     .snippet { margin: 8px 0 0; font-size: .9rem; color: #b6c2d6; }
     .note { margin-top: 6px; font-size: .8rem; color: var(--amber); }
@@ -189,6 +190,7 @@
           <div class="meta">
             <span class="score">分數 <span th:text="${r.score()}">49.0</span>
               <span class="bar" aria-hidden="true"><i th:style="|width: ${r.bar()}%|"></i></span></span>
+            <span class="tag job" th:if="${r.jobMatch()}">職缺優先</span>
             <span class="tag"><span th:text="${r.source()}">Google #3</span>
               <span th:unless="${#strings.isEmpty(r.change())}" th:class="${r.changeClass()}" th:text="${r.change()}">↑1</span></span>
             <span th:unless="${#strings.isEmpty(r.before())}" th:text="${r.before()}">原 #5</span>

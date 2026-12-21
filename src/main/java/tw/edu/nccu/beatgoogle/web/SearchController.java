@@ -71,11 +71,13 @@ public class SearchController {
             @Schema(description = "Why the page could not be read (e.g. HTTP 403), else null") String fetchError,
             @Schema(description = "With expand: the rank before expansion (null for pages only the extra search found)")
             Integer rankBefore,
-            @Schema(description = "The page's position in the extra search, else null") Integer extraRank) {
+            @Schema(description = "The page's position in the extra search, else null") Integer extraRank,
+            @Schema(description = "true = job opening related to the searched company (or its group), pinned to the top")
+            boolean jobMatch) {
         static ResultView of(RerankedResult r) {
             return new ResultView(r.rank(), r.url(), r.title(), r.score(), r.ownScore(), r.coverage(), r.counts(),
                     r.googleRank(), r.rankChange(), r.foundVia(), r.snippet(), r.usedSnippet(), r.fetchError(),
-                    r.rankBefore(), r.extraRank());
+                    r.rankBefore(), r.extraRank(), r.jobMatch());
         }
     }
 
@@ -115,7 +117,7 @@ public class SearchController {
             @RequestParam(defaultValue = "false") boolean refresh) {
         Topic.Applied applied = topic.apply(RequestInputs.keywords(parser, q), q);
         RerankOutcome outcome = reranker.rerank(applied.keywords(), applied.query(), Purpose.DEVELOPMENT, refresh,
-                expand, extraSearch);
+                expand, extraSearch, applied.topic());
         return new SearchResponse(outcome.search().query(), applied.keywords(),
                 applied.topic() == null ? null : applied.topic().display(), outcome.search().locale(),
                 outcome.search().fromCache(), budget.remaining(Purpose.DEVELOPMENT), budget.remainingToday(),
