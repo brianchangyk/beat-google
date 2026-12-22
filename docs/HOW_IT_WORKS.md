@@ -55,6 +55,7 @@ Open the site (online, or `http://localhost:8080/` locally).
 |---|---|
 | **number on the left** | our rank (1 = best) |
 | **score 10.0** | what the list is sorted by: *keyword score × coverage* (section 6) |
+| **職缺優先** (green tag) | a job page of the company you searched for; these pages are listed before all others (section 6) |
 | **Google #1** | the page is Google's 1st result |
 | **Found via Google #3** (instead) | Google did not list this page; we found it as a link on Google's 3rd result |
 | **Extra search #2** (instead) | the page came from the second search ("Search again with them") |
@@ -78,8 +79,8 @@ flowchart TD
     B -- "no: blocked / error /<br/>empty / too slow" --> SN["use Google's title + snippet"]
     B -- yes --> L
     SN --> L["One flat list of all pages<br/>(each page once, hash map by URL)"]
-    L --> SC["Score each page<br/>keyword score × coverage"]
-    SC --> O["Merge sort by score,<br/>then at most 3 pages per site first"]
+    L --> SC["Score each page<br/>keyword score × coverage<br/>(0 without a word you typed);<br/>mark company job pages"]
+    SC --> O["Merge sort: job pages first, then by score;<br/>at most 3 pages per site first"]
     O --> E{"Use related terms?"}
     E -- no --> R["Show results"]
     E -- yes --> T["Learn 5 related terms<br/>from the top 5 pages (one per site)"]
@@ -122,19 +123,25 @@ flowchart LR
 
 ## 5. Fetching the pages (best-first crawl)
 
-For **each** Google result we build a small tree: the result page (layer 0) and up to **5**
-pages it links to on the **same site** (layer 1). Which 5? The crawler guesses the value of
+For **each** Google result we build a small tree: the result page (layer 0) and up to **3**
+pages it links to on the **same site** (layer 1). Which 3? The crawler guesses the value of
 every link **before** downloading it and keeps the links in a **heap** (priority queue):
 
 ```
 link priority = 2 × (keyword hits in the link text) + (keyword hits in the URL)
 ```
 
+Only the keywords **you typed** count here, not the added topic 職涯 / career (since commit
+`a944e1f`). Otherwise every career link on a career site gets a high priority: for
+`資料分析師`, the three sub-pages chosen were 職涯博覽會 / 職涯探索 links that had little to do with
+data analysts. If no link contains your words, the links found first are taken (often the
+site's home page and menu).
+
 ```mermaid
 flowchart TD
     A["fetch the Google result page"] --> B["read its links<br/>(same site, not PDF/images,<br/>not seen before)"]
     B --> C["put each link in the heap<br/>with its priority"]
-    C --> D{"5 pages fetched<br/>or heap empty?"}
+    C --> D{"3 sub-pages fetched<br/>or heap empty?"}
     D -- no --> E["take the most promising link<br/>(ties: the one found first)"]
     E --> F["fetch it"] --> G{"same text as a page<br/>we already have?"}
     G -- "yes: skip<br/>(e.g. another tracking URL)" --> D
@@ -175,18 +182,45 @@ Example (`郁方 政大`, 郁方's faculty profile): 郁方 = 3 × 1 + 43 = 46, 
 keyword score 49; both keywords present → coverage 1 → **score 49**. A page with only one of
 two keywords gets half (the department homepage: 政大 ×13, no 郁方 → 13 × ½ = 6.5).
 
+**The topic alone scores 0** (since commit `a944e1f`). The topic 職涯 / career is added to every
+search, so a page that has only the topic and none of your words would otherwise still get half
+its score. Now such a page scores 0. Example (`資料分析師`): the Threads post (Google #5) has
+職涯 (3 × 1 + 2 = 5) but no 資料分析師 → before 5 × ½ = 2.5, now **0**.
+
+**Company job pages** (since commit `61e80a3`, class `search/JobPageDetector`). A page is a
+*job match* when both hold:
+
+1. the search looks like a company search: one company name with a company suffix (`永豐金控`,
+   `國泰金控`, `鴻海集團`, `永豐 金控`, `SinoPac Holdings`), or any keyword with a job word
+   (`永豐金控 職缺`, `台積電 職缺`). A single word without a suffix (`資料分析師`, `台積電`) does
+   **not** count: on a career site a job title would mark almost every page (11 of 12 for
+   `資料分析師`);
+2. the page names that company (or its group: 永豐金控 → 永豐, so 永豐銀行 counts) **and** looks like
+   a job page: a job word (職缺, 招募, 履歷, careers, jobs, …) in its title or URL, or at least 3
+   different job words in its body (1 if only Google's snippet could be read).
+
+Both checks use the same Boyer-Moore counting as the score.
+
 **Order:**
 
 ```mermaid
 flowchart LR
     A["all pages,<br/>each once"] --> B["score each page"]
-    B --> C["merge sort:<br/>highest score first;<br/>ties: Google's results first,<br/>in Google's order"]
-    C --> D["at most 3 pages per site first;<br/>a site's Google result always<br/>keeps one of the 3 places;<br/>its other pages move down"]
+    B --> C["merge sort:<br/>job matches first<br/>(Google's ones in Google's order,<br/>then the rest by score);<br/>other pages by score;<br/>ties: Google's results first,<br/>in Google's order"]
+    C --> D["at most 3 pages per site first,<br/>inside the job group and inside the rest;<br/>a site's Google result always<br/>keeps one of the 3 places;<br/>its other pages move down"]
     D --> E["number 1, 2, 3 …"]
 ```
 
+- A job match is listed **before every other page, whatever its score**: a job page with
+  score 3 is above an article with score 70.
+- Inside the job group, **Google's own results keep Google's order**, and job pages we found
+  ourselves follow by score. Reason: the company's own recruiting site is often a JavaScript page
+  we cannot read (`bankrecruit.sinopac.com` has no text for us), so it scores 0, while job boards
+  repeat the name (104's 永豐 page: 永豐 ×21). Google's #1 was the official recruiting site for both
+  `永豐金控` and `國泰金控`.
 - Google's own results are **always listed** (even with score 0), so you can always compare
-  with Google. Pages *found through* a result are listed only if their score is above 0.
+  with Google. Pages *found through* a result are listed only if their score is above 0 or
+  they are job matches.
 - A page reached from several results (e.g. a site's homepage) appears **once**, with all
   the results it was found through.
 
@@ -257,6 +291,9 @@ flowchart TD
 | **Send Google exactly what you typed** | converting 郁 → 鬱 changed the search for a person's name |
 | **No word splitter for related terms** | jieba split Taiwan terms and names into pieces |
 | **Related terms count half, coverage only on your words** | related terms help on-topic pages but cannot bring in off-topic ones |
+| **The added topic counts for nothing alone** (score and link priority use your words) | for `資料分析師`, the 2027 職涯博覽會 page (職涯 ×28, 資料分析師 ×1) ranked 1st, and the crawler spent all 3 sub-pages of Google #1 on 職涯 links |
+| **Company job pages first, Google's order inside them** | `永豐金控` before: 104 first (22 points, 17 of them from 職涯), the official recruiting site 15th; now the official sites are 1st and 2nd (benchmark in `eval/NOTES.md`) |
+| **A company search needs a company suffix or a job word** | with "any single keyword", `資料分析師` tagged 11 of 12 pages as job pages; now none. `台積電` alone no longer counts: type `台積電 職缺` |
 | **Cache, saved searches, daily limit** | 250 free searches a month; a team demo should not run out |
 | **robots.txt, delays, time limits** | be a polite crawler and keep searches under a minute |
 

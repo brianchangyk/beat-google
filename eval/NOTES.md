@@ -672,3 +672,39 @@ Filling the page cache with the pages of the 20 evaluation searches used no quot
 - **Fix**: `TextNormalizer` hides 面 behind a private-use character during the conversion and puts it back. Regression tests in `TextNormalizerTest` (軟體工程師面試, 待遇面議, 畫面, 見面; Simplified 面试 still → 面試; 牛肉麵 stays). 321 tests pass.
 - **Background table**: `background-terms.json` was built with the old conversion, so its 868 terms with 麵/麪 were merged into 面 (counts added, capped at the 433 pages). It was not rebuilt from the page cache: the cache now holds today's career searches (604 pages), which would make career words look common (數據分析師 0 → 14 pages) and weaken related terms. Limitation: a real noodle word (牛肉麵) is now stored as 牛肉面, so its background count reads 0.
 - **Check**: `資料分析師` (cached search, no quota) gives the same ranking and related-term scores as before; the term now reads 面議 (62.5).
+
+## Merged teammate commits: job pages first, topic alone scores 0 (2026-12-21)
+Two commits pushed to `origin/main` by a teammate and merged locally in `d323ec0` (no conflicts; 335 tests pass).
+- **`61e80a3` Company job pages first.** New `search/JobPageDetector` (Boyer-Moore through `WordCounter`). A search counts as a company search when it has one typed keyword, one name plus a company suffix (`永豐 金控`), or a job word (`永豐金控 職缺`). A page is a job match when it names the company or its group root (永豐金控 → 永豐) and has a job word in its title or URL (or ≥ 3 different job words in its body, 1 in a snippet). `GoogleReranker.ORDER` sorts job matches before all other pages, then by score; the 3-pages-per-site rule runs inside each group. `RerankedResult` gained `jobMatch`; the page shows a green 職缺優先 tag.
+- **`a944e1f` The topic alone scores 0.** A page with none of the typed keywords scores 0 even if it has the topic 職涯 / career (before: half its score through coverage). Link priority in the crawl also uses only the typed keywords.
+- **Check** (`資料分析師`, cached search, no quota): the three 職涯博覽會 / 職涯探索 sub-pages of Google #1 are gone; its sub-pages are now the 面試作品集 article (priority 2) and, with priority 0, the home page and `/jobs`. Ranking with related terms: Yourator article (Google #1) 72.5, 面試作品集 61.5, 104職場力 (Google #7) 59. 11 of 12 results are job matches, so the order is the same as by score. Docs updated: `docs/HOW_IT_WORKS.md`, `docs/DECK_OUTLINE.md`, `docs/ALGORITHMS_IN_CODE.md`.
+- **Open questions found**: any one-word search turned on job priority, so a job title such as `資料分析師` was treated as a company name and almost every career page got the tag (resolved in the next section); a job match outranks any score; when no link has a typed word, the crawler spends sub-pages on the first links (home page, menu).
+
+## Decision: company search needs a suffix or a job word; Google's order inside the job group (2026-12-21)
+**Problem (demo)**: `永豐金控` showed 104 and career pages first (職涯 counted in score and crawl), with no official recruiting page near the top. The merged teammate fix (version B) still ranked 104 first: it contains 永豐金控, and 17 of its 22 points come from 職涯.
+
+**Decisions (user, after the benchmark)**
+- A search is a company search only with one name plus a company suffix (`永豐金控`, `國泰金控`, `永豐 金控`, `SinoPac Holdings`) or with a job word (`台積電 職缺`). One word without a suffix (`資料分析師`, `台積電`) no longer counts.
+- Inside the job group, Google's own results keep Google's order; job pages we found (sub-pages) follow by score. Reason: the official recruiting sites are JavaScript pages we read as empty (`bankrecruit.sinopac.com`, `recruit.cathayholdings.com/iMatch`), so they score 0, while job boards repeat the name (104's 永豐 page: 永豐 ×21).
+- Rejected: "pin job pages only when they are under half of the results": job matches were 78 % (永豐) and 85 % (國泰) of the results, so the rule would have turned the pin off for the demo searches.
+
+**Benchmark** (2 SerpApi searches; then the same cached search results and pages for every version; A = `ff7483a` before the merge, B = `d323ec0` teammate version, C = this change). Labels fixed before scoring: *official* = the company's or its group's own recruiting pages (careers.sinopac.com, bankrecruit.sinopac.com, 永豐 MA pages, recruit.cathayholdings.com, cathayholdings.com/holdings/career, toucherfb 國泰 recruit pages, 國泰人才樹 FB); *job board* = 104 / Yourator / 政大職涯平台 company or job pages; *other* = news, home pages, articles, career fairs.
+
+| query | version | 1st official rank | official in top 3 | official + job board in top 5 | other in top 5 |
+|---|---|---|---|---|---|
+| 永豐金控 | Google | 1 | 2 | 4 | 1 |
+| 永豐金控 | A | 15 | 0 | 1 | 4 |
+| 永豐金控 | B | 7 | 0 | 3 | 2 |
+| 永豐金控 | C | 1 | 2 | 4 | 1 |
+| 國泰金控 | Google | 1 | 3 | 5 | 0 |
+| 國泰金控 | A | 8 | 0 | 3 | 2 |
+| 國泰金控 | B | 6 | 0 | 3 | 2 |
+| 國泰金控 | C | 1 | 3 | 5 | 0 |
+
+- `資料分析師` (regression check): B and C give the same order with and without related terms; job tags 11 of 12 (B) → 0 (C).
+- 337 tests pass (new: job-title search not pinned; suffix rule; Google's order inside the job group; per-site limit inside the job group).
+
+**Known limitations**
+- For company searches C's top 5 equals Google's top 5: we match Google there, we do not beat it. Our gain is only the extra sub-pages below (e.g. 永豐 recruiting FAQ, SinoPac LIFE).
+- `台積電` or `Google` alone no longer turn on job priority; type `台積電 職缺`.
+- A page with ≥ 3 different job words in its body is a job match even if it is news (永豐's 2022 news page, Google #4, stays 4th).
