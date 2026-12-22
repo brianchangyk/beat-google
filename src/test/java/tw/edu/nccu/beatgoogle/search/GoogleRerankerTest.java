@@ -443,7 +443,7 @@ class GoogleRerankerTest {
     }
 
     @Test
-    void companyJobPagesIncludingSubsidiariesArePinnedAboveHigherScoringPages() {
+    void companyJobPagesArePinnedWithGoogleResultsFirstInGooglesOrder() {
         List<SearchHit> hits = List.of(
                 new SearchHit(1, "https://wiki.test/sinopac", "永豐金控 - 維基百科", "永豐金控 職涯 介紹"),
                 new SearchHit(2, "https://bank.test/careers", "永豐銀行 人才招募", "最新職缺列表"),
@@ -464,11 +464,12 @@ class GoogleRerankerTest {
         List<RerankedResult> results = reranker(new FixedProvider(hits), fetcher, 3)
                 .rerank(keywords, "永豐金控 職涯", Purpose.DEVELOPMENT, false, false, false, topic).results();
 
-        // /ma has score 1.5 (永豐金控 in title, no 職涯) and bank/careers has score 0 (永豐銀行, not 永豐金控),
-        // yet both are pinned strictly above wiki (score 26.0) and sinopac home (score 2.0).
+        // bank/careers has score 0 (永豐銀行, not 永豐金控) and /ma has score 1.5, yet both are pinned above
+        // wiki (score 26.0) and sinopac home (score 2.0). Inside the job group Google's result comes first
+        // (Google finds a company's own site well; our counts favour job boards that repeat the name).
         assertThat(results).extracting(RerankedResult::url).containsExactly(
-                "https://sinopac.test/ma",
                 "https://bank.test/careers",
+                "https://sinopac.test/ma",
                 "https://wiki.test/sinopac",
                 "https://sinopac.test/home");
         assertThat(results).extracting(RerankedResult::jobMatch).containsExactly(true, true, false, false);
@@ -478,7 +479,8 @@ class GoogleRerankerTest {
     void maxPerSiteIsStillEnforcedWithinPinnedJobTier() {
         List<SearchHit> hits = List.of(
                 new SearchHit(1, "https://a.test/home", "台積電 首頁", "台積電"),
-                new SearchHit(2, "https://b.test/jobs", "台積電 職缺 - 人力銀行", "台積電 徵才"));
+                new SearchHit(2, "https://b.test/jobs", "台積電 職缺 - 人力銀行", "台積電 徵才"),
+                new SearchHit(3, "https://c.test/home", "台積電 新聞", "台積電"));
         FakePageFetcher fetcher = new FakePageFetcher()
                 .html("https://a.test/home",
                         "<title>台積電 首頁</title><p>" + "台積電 ".repeat(10) + "</p>"
@@ -488,21 +490,42 @@ class GoogleRerankerTest {
                 .html("https://a.test/j2", "<title>台積電 職缺2</title><p>" + "台積電 ".repeat(4) + "</p>")
                 .html("https://a.test/j3", "<title>台積電 職缺3</title><p>" + "台積電 ".repeat(3) + "</p>")
                 .html("https://a.test/j4", "<title>台積電 職缺4</title><p>" + "台積電 ".repeat(2) + "</p>")
-                .html("https://b.test/jobs", "<title>台積電 職缺</title><p>台積電</p>");
+                .html("https://b.test/jobs", "<title>台積電 職缺</title><p>台積電</p>")
+                .html("https://c.test/home", "<title>台積電 新聞</title><p>台積電</p><a href=\"/job\">職缺</a>")
+                .html("https://c.test/job", "<title>台積電 職缺</title><p></p>");
 
         List<RerankedResult> results = reranker(new FixedProvider(hits), fetcher, 3)
-                .rerank(parser.parse("台積電"), "台積電", Purpose.DEVELOPMENT, false).results();
+                .rerank(parser.parse("台積電 職缺"), "台積電 職缺", Purpose.DEVELOPMENT, false).results();
 
-        // Site a keeps at most 3 job pages before site b's job page; a's 4th job page still stays above non-job home.
+        // Job group: Google's job result b first, then sub-pages by score (j1 11, j2 10, j3 9, j4 8, c/job 6),
+        // but site a keeps at most 3 of them before c's job page; a's 4th still stays above the non-job pages.
         assertThat(results).extracting(RerankedResult::url).containsExactly(
+                "https://b.test/jobs",
                 "https://a.test/j1",
                 "https://a.test/j2",
                 "https://a.test/j3",
-                "https://b.test/jobs",
+                "https://c.test/job",
                 "https://a.test/j4",
-                "https://a.test/home");
+                "https://a.test/home",
+                "https://c.test/home");
         assertThat(results).extracting(RerankedResult::jobMatch)
-                .containsExactly(true, true, true, true, true, false);
+                .containsExactly(true, true, true, true, true, true, false, false);
+    }
+
+    @Test
+    void jobTitleSearchIsNotPinnedAndStaysInScoreOrder() {
+        List<SearchHit> hits = List.of(
+                new SearchHit(1, "https://a.test/intro", "資料分析師 是什麼", "介紹"),
+                new SearchHit(2, "https://b.test/jobs", "資料分析師 職缺", "徵才"));
+        FakePageFetcher fetcher = new FakePageFetcher()
+                .html("https://a.test/intro", "<title>資料分析師 是什麼</title><p>" + "資料分析師 ".repeat(9) + "</p>")
+                .html("https://b.test/jobs", "<title>資料分析師 職缺</title><p>資料分析師 徵才</p>");
+
+        List<RerankedResult> results = reranker(new FixedProvider(hits), fetcher, 3)
+                .rerank(parser.parse("資料分析師"), "資料分析師", Purpose.DEVELOPMENT, false).results();
+
+        assertThat(results).extracting(RerankedResult::url).containsExactly("https://a.test/intro", "https://b.test/jobs");
+        assertThat(results).extracting(RerankedResult::jobMatch).containsExactly(false, false);
     }
 
     @Test

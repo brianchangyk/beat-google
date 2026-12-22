@@ -66,6 +66,7 @@ public class GoogleReranker {
 
     private static final Comparator<RerankedResult> ORDER = Comparator
             .comparing(RerankedResult::jobMatch, Comparator.reverseOrder())     // company job pages first
+            .thenComparingInt(GoogleReranker::googleOrderInJobGroup)            // there: Google's results in its order
             .thenComparing(Comparator.comparingDouble(RerankedResult::score).reversed())
             .thenComparing(r -> r.googleRank() == null)                         // Google results first
             .thenComparingInt(r -> r.googleRank() == null ? Integer.MAX_VALUE : r.googleRank())
@@ -295,6 +296,15 @@ public class GoogleReranker {
                     rankBefore.get(r.url()), r.extraRank(), r.jobMatch()));
         }
         return ranked;
+    }
+
+    /**
+     * Inside the job group, Google's own results keep Google's order (Google finds a company's own
+     * recruiting site well, while keyword counts favour job boards that repeat the name); other pages
+     * get {@link Integer#MAX_VALUE} and are then ordered by score.
+     */
+    private static int googleOrderInJobGroup(RerankedResult r) {
+        return r.jobMatch() && r.googleRank() != null ? r.googleRank() : Integer.MAX_VALUE;
     }
 
     /** Returns the user's typed keywords (without the auto-added topic); falls back to {@code keywords} if empty. */

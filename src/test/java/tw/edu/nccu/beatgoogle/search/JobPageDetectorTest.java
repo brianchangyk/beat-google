@@ -23,11 +23,20 @@ class JobPageDetectorTest {
     }
 
     @Test
-    void singleCompanyQueryEnablesJobPriorityIgnoringTopic() {
+    void companyNameWithSuffixEnablesJobPriorityIgnoringTopic() {
         List<Keyword> withTopic = List.of(new Keyword("永豐金控", 1.0, "永豐金控"), zhTopic);
         assertThat(detector.isJobPriorityQuery(withTopic, zhTopic)).isTrue();
-        assertThat(detector.isJobPriorityQuery(parser.parse("台積電"), null)).isTrue();
-        assertThat(detector.isJobPriorityQuery(List.of(new Keyword("google", 1.0, "Google"), enTopic), enTopic)).isTrue();
+        assertThat(detector.isJobPriorityQuery(parser.parse("國泰金控"), null)).isTrue();
+        assertThat(detector.isJobPriorityQuery(parser.parse("鴻海集團"), zhTopic)).isTrue();
+    }
+
+    @Test
+    void singleKeywordWithoutSuffixOrJobWordDoesNotEnableJobPriority() {
+        // A job title is not a company: on a career site almost every page would be tagged.
+        assertThat(detector.isJobPriorityQuery(parser.parse("資料分析師"), zhTopic)).isFalse();
+        // Limitation: a bare brand name needs a job word, e.g. "台積電 職缺".
+        assertThat(detector.isJobPriorityQuery(parser.parse("台積電"), null)).isFalse();
+        assertThat(detector.isJobPriorityQuery(List.of(new Keyword("google", 1.0, "Google"), enTopic), enTopic)).isFalse();
     }
 
     @Test
@@ -86,7 +95,7 @@ class JobPageDetectorTest {
         WebPage fubonBank = page("https://fubon.example/careers", "台北富邦銀行 職缺", "歡迎應徵");
         assertThat(detector.matches(fubonBank.url(), fubonBank.title(), fubonBank, false, fubon, zhTopic)).isTrue();
 
-        List<Keyword> tsmc = List.of(new Keyword("台積電", 1.0, "台積電"), zhTopic);
+        List<Keyword> tsmc = List.of(new Keyword("台積電", 1.0, "台積電"), new Keyword("職缺", 1.0, "職缺"), zhTopic);
         WebPage tsmcJob = page("https://tsmc.example/job_openings", "台積電 工程師", "工作內容包含製程開發");
         assertThat(detector.matches(tsmcJob.url(), tsmcJob.title(), tsmcJob, false, tsmc, zhTopic)).isTrue();
 

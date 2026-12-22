@@ -64,27 +64,38 @@ public class JobPageDetector {
     }
 
     /**
-     * Whether job-page priority should run for this query.
-     * Turns on for a single typed keyword (e.g. 永豐金控, 台積電, Google), any query containing
-     * a job term (e.g. 永豐金控 職缺), or a single company name plus corporate suffixes
-     * (e.g. SinoPac Holdings, 永豐 金控).
+     * Whether job-page priority should run for this query: any query containing a job term
+     * (e.g. 永豐金控 職缺, 台積電 職缺), or one company name with a corporate suffix (e.g. 永豐金控,
+     * 永豐 金控, SinoPac Holdings). A single word without a suffix (資料分析師, 台積電) does not count:
+     * on a career site a job title would make almost every page a "job page".
      */
     public boolean isJobPriorityQuery(List<Keyword> keywords, Keyword topic) {
-        List<Keyword> typed = withoutTopic(keywords, topic);
-        if (typed.isEmpty()) {
-            return false;
-        }
-        int nonSuffixCount = 0;
-        for (Keyword k : typed) {
+        boolean hasSuffix = false;
+        int names = 0;
+        for (Keyword k : withoutTopic(keywords, topic)) {
             String text = normalizer.normalize(k.text());
             if (containsJobTerm(text)) {
                 return true;
             }
-            if (!text.isEmpty() && !isCorporateSuffix(text)) {
-                nonSuffixCount++;
+            if (isCorporateSuffix(text)) {
+                hasSuffix = true;
+            } else if (!text.isEmpty()) {
+                names++;
+                hasSuffix |= endsWithCorporateSuffix(text);
             }
         }
-        return nonSuffixCount == 1;
+        return hasSuffix && names == 1;
+    }
+
+    /** Whether a name ends with a company suffix, e.g. 永豐金控, 鴻海集團, sinopac holdings. */
+    private static boolean endsWithCorporateSuffix(String normalized) {
+        for (String suffix : ZH_GROUP_SUFFIXES) {
+            if (normalized.length() > suffix.length() && normalized.endsWith(suffix)) {
+                return true;
+            }
+        }
+        int lastSpace = normalized.lastIndexOf(' ');
+        return lastSpace > 0 && EN_GROUP_SUFFIXES.contains(normalized.substring(lastSpace + 1));
     }
 
     /**
